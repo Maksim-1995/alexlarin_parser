@@ -48,7 +48,9 @@ def format_condition_tables(text):
         if index + 1 < len(lines) and "|" in lines[index] and separator.fullmatch(lines[index + 1]):
             rows = [cells(lines[index])]
             end = index + 2
-            while end < len(lines) and lines[end].strip().startswith("|"):
+            # В Markdown внешние | необязательны; границу таблицы определяет
+            # число ячеек вне формул, а не первый символ строки.
+            while end < len(lines) and "|" in lines[end]:
                 row = cells(lines[end])
                 if len(row) != len(rows[0]):
                     break

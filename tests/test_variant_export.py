@@ -283,6 +283,35 @@ def test_table_preserves_cells_and_does_not_split_modulus_in_math():
     assert rendered.count("<tr>") == 3
 
 
+def test_unbordered_markdown_table_keeps_prices_and_stops_before_math_paragraph():
+    table = (
+        "Цены\n"
+        "Продукт | Вологда | Воронеж | Краснодар\n"
+        "--- | --- | --- | ---\n"
+        "Хлеб | 16 | 14 | 14\n"
+        "Молоко | 25 | 20 | 23\n"
+        "Картофель | 9 | 13 | 12\n"
+        "Сыр | 240 | 270 | 265\n"
+        "Мясо | 280 | 240 | 280\n"
+        "Масло | 65 | 52 | 44\n"
+        "Найдите $|x|$ и стоимость набора."
+    )
+    rendered = variant_export.format_condition_tables(table)
+    assert rendered.startswith("Цены\n<table><tr><th>Продукт</th>")
+    assert rendered.count("<tr>") == 7
+    assert rendered.count("<th>") == 4 and rendered.count("<td>") == 24
+    assert "<td>Масло</td><td>65</td><td>52</td><td>44</td>" in rendered
+    assert rendered.endswith("</table>\nНайдите $|x|$ и стоимость набора.")
+
+
+def test_unbordered_table_does_not_split_modulus_or_absorb_mismatched_row():
+    table = "Вид | Условие\n--- | ---\nA | $|x|<2$\nБ | 0,96\nИтог | 1 | 2"
+    rendered = variant_export.format_condition_tables(table)
+    assert "<td>$|x|&lt;2$</td>" in rendered
+    assert rendered.count("<tr>") == 3
+    assert rendered.endswith("</table>\nИтог | 1 | 2")
+
+
 def asymmetric_picture(*, transparent=False):
     """Разные углы позволяют проверить поворот без решения задачи по картинке."""
     with pymupdf.open() as document:
