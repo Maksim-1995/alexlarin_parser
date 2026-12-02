@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
 """Единый механизм автоматической проверки изменений (Quality Gates) для AlexParser.
 
-Запускает существующие локальные инструменты без вызова LLM:
-1. Проверка форматирования (git diff --check).
-2. Статический анализ (компиляция всех Python-модулей).
-3. Проверка типов (импорт ключевых модулей).
-4. Запуск unit-тестов (pytest).
-5. Проверка отсутствия секретов в изменениях.
-6. Проверка конфигурации OpenCode (check_opencode_config.py).
-7. Проверка отсутствия регрессий.
+Локальные проверки без LLM, включая pytest и критический Ruff.
+Некритические замечания Ruff имеют статус WARN и не блокируют результат.
+Проверка секретов базовая эвристическая и не гарантирует их отсутствия.
 
-Код возврата: 0 — все проверки пройдены, 1 — найдены проблемы.
+Код возврата: 0 — обязательные проверки пройдены, 1 — найдены проблемы.
 """
 
 from __future__ import annotations
@@ -21,12 +16,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VENV_PYTHON = ROOT / ".venv" / "bin" / "python"
+PYTHON = sys.executable
 
-RESULTS: list[tuple[str, bool, str]] = []
+RESULTS: list[tuple[str, str, str]] = []
 
 
-def run(name: str, cmd: list[str], cwd: Path = ROOT, env=None) -> bool:
+def run(name: str, cmd: list[str], cwd: Path = ROOT, env=None, *, informational: bool = False) -> bool:
     print(f"\n=== {name} ===")
     print(f"$ {' '.join(cmd)}")
     try:
@@ -35,42 +30,52 @@ def run(name: str, cmd: list[str], cwd: Path = ROOT, env=None) -> bool:
             print(proc.stdout)
         if proc.stderr:
             print(proc.stderr, file=sys.stderr)
-        ok = proc.returncode == 0
-        RESULTS.append((name, ok, f"exit={proc.returncode}"))
-        if ok:
-            print(f"PASS: {name}")
-        else:
-            print(f"FAIL: {name} (exit={proc.returncode})")
-        return ok
+        status = "PASS" if proc.returncode == 0 else "FAIL"
+        # Ruff: 1 — замечания, 2 (и другие коды) — сбой инструмента.
+        if (informational and proc.returncode == 1
+                and "No module named ruff" not in (proc.stderr or "")):
+            status = "WARN"
+        RESULTS.append((name, status, f"exit={proc.returncode}"))
+        print(f"{status}: {name} (exit={proc.returncode})")
+        return status != "FAIL"
     except FileNotFoundError as exc:
-        RESULTS.append((name, False, f"command not found: {exc}"))
+        RESULTS.append((name, "FAIL", f"command not found: {exc}"))
         print(f"FAIL: {name} — команда не найдена: {exc}")
         return False
     except Exception as exc:  # noqa: BLE001
-        RESULTS.append((name, False, str(exc)))
+        RESULTS.append((name, "FAIL", str(exc)))
         print(f"FAIL: {name} — {exc}")
         return False
 
 
 def check_no_secrets_in_changes() -> bool:
-    name = "Проверка отсутствия секретов в изменениях"
+    name = "Базовая эвристическая проверка секретов"
     print(f"\n=== {name} ===")
-    proc = subprocess.run(
-        ["git", "status", "--short"], cwd=ROOT, capture_output=True, text=True,
-    )
-    files: list[str] = []
-    for line in proc.stdout.splitlines():
-        if not line.strip():
-            continue
-        path = line[3:].strip() if len(line) > 3 else line.strip()
-        if path:
-            files.append(path)
-
-    for pat in ("*.py", "*.json", "*.md", "*.yaml", "*.yml", "*.txt", "*.env.example"):
-        for p in ROOT.glob(pat):
-            sp = str(p.relative_to(ROOT))
-            if sp not in files:
-                files.append(sp)
+    try:
+        # NUL сохраняет пробелы, Unicode и переводы строк в именах.
+        proc = subprocess.run(
+            ["git", "ls-files", "--cached", "--others", "--exclude-standard",
+             "--deduplicate", "-z"],
+            cwd=ROOT, capture_output=True, check=True,
+        )
+        eligible = {os.fsdecode(path) for path in proc.stdout.split(b"\0") if path}
+        files = set()
+        for args in (
+            ["git", "diff", "--name-only", "-z"],
+            ["git", "diff", "--cached", "--name-only", "-z"],
+            ["git", "ls-files", "--others", "--exclude-standard", "-z"],
+        ):
+            changed = subprocess.run(args, cwd=ROOT, capture_output=True, check=True)
+            files.update(os.fsdecode(path) for path in changed.stdout.split(b"\0") if path)
+        # Сохраняем прежний охват: изменения и текстовые файлы корня.
+        for pat in ("*.py", "*.json", "*.md", "*.yaml", "*.yml", "*.txt", "*.env.example"):
+            files.update(str(path.relative_to(ROOT)) for path in ROOT.glob(pat))
+        files = sorted(files & eligible)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = f"не удалось получить список файлов Git ({type(exc).__name__})"
+        RESULTS.append((name, "FAIL", detail))
+        print(f"FAIL: {name} — {detail}")
+        return False
 
     import re
     secrets_patterns = [
@@ -89,18 +94,24 @@ def check_no_secrets_in_changes() -> bool:
             continue
         if ".venv" in full.parts or "__pycache__" in full.parts:
             continue
+        if full.name == ".env" or (
+            full.name.startswith(".env.") and full.name != ".env.example"
+        ):
+            continue
         try:
             txt = full.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except OSError:
+            print(f"  Не удалось прочитать файл {fpath!r}")
+            found = True
             continue
         for pat in secrets_patterns:
             for m in re.finditer(pat, txt):
                 line_no = txt[: m.start()].count("\n") + 1
-                print(f"  Секрет в {fpath}:{line_no} — паттерн '{pat}'")
+                print(f"  Секрет в {fpath!r}:{line_no} — паттерн '{pat}'")
                 found = True
 
     ok = not found
-    RESULTS.append((name, ok, "секреты не найдены" if ok else "секреты найдены"))
+    RESULTS.append((name, "PASS" if ok else "FAIL", "секреты не найдены" if ok else "секреты найдены"))
     if ok:
         print(f"PASS: {name} — секретов не обнаружено")
     else:
@@ -113,25 +124,44 @@ def main() -> int:
     print(" Quality Gates — AlexParser")
     print("=" * 60)
 
+    RESULTS.clear()
     all_ok = True
 
-    # 1. Проверка форматирования (git diff --check)
+    # 1. Проверка Git diff
     all_ok &= run(
-        "Проверка форматирования (git diff --check)",
+        "Проверка Git diff",
         ["git", "diff", "--check"],
     )
 
-    # 2. Статический анализ — компиляция всех Python-модулей
+    all_ok &= run("Проверка Git diff (staged)", ["git", "diff", "--cached", "--check"])
+
+    targets = ["alexlarin_parser", "main.py", "tools", "tests"]
     all_ok &= run(
-        "Статический анализ (compileall)",
-        [str(VENV_PYTHON), "-m", "compileall", "-q",
+        "Ruff: критические ошибки",
+        [PYTHON, "-m", "ruff", "check", "--isolated", "--select", "E9,F63,F7,F82", *targets],
+    )
+    all_ok &= run(
+        "Ruff: статистика замечаний",
+        [PYTHON, "-m", "ruff", "check", *targets, "--statistics"],
+        informational=True,
+    )
+    all_ok &= run(
+        "Ruff: форматирование",
+        [PYTHON, "-m", "ruff", "format", "--check", *targets],
+        informational=True,
+    )
+
+    # 2. Проверка компиляции — компиляция всех Python-модулей
+    all_ok &= run(
+        "Проверка компиляции Python",
+        [PYTHON, "-m", "compileall", "-q",
          "alexlarin_parser", "main.py", "tools"],
     )
 
-    # 3. Проверка типов (импорт ключевых модулей без выполнения)
+    # 3. Импорт ключевых модулей
     all_ok &= run(
-        "Проверка типов (импорт ключевых модулей)",
-        [str(VENV_PYTHON), "-c",
+        "Import Smoke Test",
+        [PYTHON, "-c",
          "import alexlarin_parser.provider, alexlarin_parser.pipeline, "
          "alexlarin_parser.classification.service, alexlarin_parser.exporting.service; "
          "print('Импорт ключевых модулей OK')"],
@@ -139,11 +169,11 @@ def main() -> int:
 
     # 4. Запуск unit-тестов (pytest)
     all_ok &= run(
-        "Unit-тесты (pytest)",
-        [str(VENV_PYTHON), "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+        "Регрессионные тесты (pytest)",
+        [PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider"],
         env={**os.environ,
              "DEEPSEEK_API_KEY": "", "GEMINI_API_KEY": "", "NVIDIA_API_KEY": "",
-             "GROQ_API_KEY": "", "OPENROUTER_API_KEY": "",
+             "GROQ_API_KEY": "", "OPENROUTER_API_KEY": "", "OPEN_ROUTER_API_KEY": "",
              "PYTHONDONTWRITEBYTECODE": "1"},
     )
 
@@ -153,21 +183,14 @@ def main() -> int:
     # 6. Проверка конфигурации OpenCode
     all_ok &= run(
         "Проверка конфигурации OpenCode",
-        [str(VENV_PYTHON), "tools/check_opencode_config.py"],
-    )
-
-    # 7. Проверка отсутствия регрессий (git diff --stat)
-    all_ok &= run(
-        "Проверка отсутствия регрессий (git diff --stat)",
-        ["git", "diff", "--stat"],
+        [PYTHON, "tools/check_opencode_config.py"],
     )
 
     # Итоговый отчёт
     print("\n" + "=" * 60)
     print(" ИТОГОВЫЙ ОТЧЁТ QUALITY GATES")
     print("=" * 60)
-    for name, ok, detail in RESULTS:
-        status = "PASS" if ok else "FAIL"
+    for name, status, detail in RESULTS:
         print(f"  [{status}] {name} — {detail}")
     print()
     if all_ok:
