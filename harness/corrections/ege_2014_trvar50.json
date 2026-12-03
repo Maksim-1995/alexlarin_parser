@@ -1,0 +1,47 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar50",
+  "source_url": "https://alexlarin.net/ege/2014/trvar50.html",
+  "pdf_sha256": "17e1835681ec11f4d78c0662766d2fb6a9b9e2cd278dbc088eb34f1cf8de93a6",
+  "corrections": [
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "Рейтинг $R$ интернет-магазинов вычисляется по формуле\n$$R=r_{\\text{пок}}-\\frac{r_{\\text{пок}}-r_{\\text{экс}}}{(K+1)^{\\frac{r_{\\text{пок}}+0,1}{0,02K}}}$$\nгде $r_{\\text{пок}}$ — средняя оценка магазина покупателями (от 0 до 1), $r_{\\text{экс}}$ — оценка магазина экспертами (от 0 до 0,7) и $K$ — число покупателей, оценивших магазин.",
+      "new": "Рейтинг $R$ интернет-магазинов вычисляется по формуле\n$$R=r_{\\text{пок}}-\\frac{r_{\\text{пок}}-r_{\\text{экс}}}{(K+1)^{\\frac{r_{\\text{пок}}+0,1}{0,02K}}}$$\nгде $r_{\\text{пок}}$ — средняя оценка магазина покупателями (от 0 до 1), $r_{\\text{экс}}$ — оценка магазина экспертами (от 0 до 0,7) и $K$ — число покупателей, оценивших магазин. Найдите рейтинг интернет-магазина «Альфа», если число покупателей, оставивших отзыв о магазине, равно 7, их средняя оценка равна 0,32, а оценка экспертов равна 0,34.",
+      "reason": "Условие продолжается на следующей странице; OCR не включил сам вопрос задачи.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_3.png"
+      ],
+      "method": "manual-source-and-page-image-review, 2026-12-03"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) $n = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 18$.\nб) $n \\le m$ или $n - m = \\text{НОД}(m, n)$.",
+      "reason": "Ответ на странице варианта и совпадающая публикация МЦНМО, задача 98111 (Квант 1992, Турнир городов 13), дают одно и то же условие: n ≤ m или n − m = НОД(m, n); перенесено без собственного решения.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar50.html",
+        "https://problems.ru/view_problem_details_new.php?id=98111",
+        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_3.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 476,
+      "new": 141,
+      "reason": "Требуется вычислить рейтинг по явной формуле, а не решать неравенство в текстовой задаче; лист 141 о разных методах текстовых задач ближе.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_2.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    }
+  ]
+}

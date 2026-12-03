@@ -13,7 +13,7 @@ import re
 
 from alexlarin_parser.io import atomic_json, fingerprint as _variant_fingerprint
 from alexlarin_parser.prompts import load_prompt
-from alexlarin_parser.content_cache import response_cache_path, read_response, write_response
+from alexlarin_parser.content_cache import compatible_identity, response_cache_path, read_response, write_response
 from alexlarin_parser.model_response import ModelResponse, response_provenance
 from .catalogues import allowed_categories, load_catalog, validate_classification
 
@@ -196,10 +196,11 @@ def classify_variant(context, tasks, client, *, exams_path, topics_path, cache_d
             cached = json.loads(cache_path.read_text(encoding="utf-8"))
             if (
                 isinstance(cached, dict)
-                and cached.get("identity") in (identity, previous_identity, numeric_identity)
+                and any(compatible_identity(cached.get("identity"), candidate)
+                        for candidate in (identity, previous_identity, numeric_identity))
                 and cached.get("fingerprint") == _variant_fingerprint(cached["identity"])
             ):
-                result = (current_result(cached["response"]) if cached["identity"] == identity else
+                result = (current_result(cached["response"]) if compatible_identity(cached["identity"], identity) else
                           validate_response(cached["response"]))
                 normalized = validate_classification(cached["tasks"], exams, topics, task_numbers=numbers)
                 if result != normalized or cached.get("requests_used") != 1:

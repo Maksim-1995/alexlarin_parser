@@ -1,0 +1,71 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar46",
+  "source_url": "https://alexlarin.net/ege/2014/trvar46.html",
+  "pdf_sha256": "a32cdfbf0e0e934800bd27b5a7465f7230bb07f2f5beb79574631df31e761a8c",
+  "corrections": [
+    {
+      "source_label": "C1",
+      "field": "condition",
+      "old": "а) Решите уравнение $(4-x^2)^{\\frac{\\cos^2 x}{\\cos x+1}}=\\frac{1}{\\sqrt{4-x^2}}$.\nб) Найдите все корни на промежутке $[-1;\\pi]$",
+      "new": "а) Решите уравнение $(4-x^2)^{-\\frac{\\cos^2 x}{\\cos x+1}}=\\frac{1}{\\sqrt{4-x^2}}$.\nб) Найдите все корни на промежутке $[-1;\\pi]$",
+      "reason": "В показателе степени на странице стоит минус перед дробью; OCR потерял знак.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_3.png"
+      ],
+      "method": "manual-source-and-page-image-review, 2026-12-03"
+    },
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "При температуре $0^0C$ рельс имеет длину $l_0=15$ м. При возрастании температуры происходит тепловое расширение рельса, и его длина, выраженная в метрах, меняется по закону $l(t)=l_0(1+\\alpha t^0)$, где $\\alpha=1{,}2\\cdot 10^{-5}(^0C)^{-1}$ — коэффициент теплового расширения, $t^0$ — температура (в градусах Цельсия). При какой температуре рельс удлинится на 4,5 мм? Ответ выразите в градусах Цельсия.",
+      "new": "При температуре $0^\\circ C$ рельс имеет длину $l_0=15$ м. При возрастании температуры происходит тепловое расширение рельса, и его длина, выраженная в метрах, меняется по закону $l(t)=l_0(1+\\alpha t^\\circ)$, где $\\alpha=1{,}2\\cdot 10^{-5}(^0C)^{-1}$ — коэффициент теплового расширения, $t^\\circ$ — температура (в градусах Цельсия). При какой температуре рельс удлинится на 4,5 мм? Ответ выразите в градусах Цельсия.",
+      "reason": "Надстрочный ноль источника означает знак градуса; приведено к $^\\circ C$ и $t^\\circ$.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_3.png"
+      ],
+      "method": "manual-source-and-page-image-review, 2026-12-03"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Нет.\nб) Нет.",
+      "reason": "Опубликованное решение на странице варианта: d делится на 6, поэтому не может быть простым числом, в том числе 2.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.html",
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_3.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B8",
+      "field": "topics_id",
+      "old": 109,
+      "new": "Сравнение значений производной по графику функции",
+      "reason": "Требуется сравнить значения производной в отмеченных точках по графику; лист 109 об уравнениях касательной и нормали не описывает это действие.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_2.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "C4",
+      "field": "topics_id",
+      "old": 675,
+      "new": "Свойства трапеции и её диагоналей",
+      "reason": "Задача о трапеции, прямой, параллельной основаниям, и диагоналях; средняя линия трапеции из листа 675 не является предметом.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_3.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    }
+  ]
+}

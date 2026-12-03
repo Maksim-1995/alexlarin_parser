@@ -1,0 +1,47 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar48",
+  "source_url": "https://alexlarin.net/ege/2014/trvar48.html",
+  "pdf_sha256": "59838f1b5cef46d58c14f5bfa9d31455d1b4ee62d3b60a61b999843e073cb215",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Не может быть больше 50.\nб) Не может: не более 34.",
+      "reason": "Опубликованное решение на странице варианта: для 51 растения получено противоречие, а для 50 доказано m ≤ 34.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar48.html",
+        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "reports/pilot_46_50/evidence/v48_page_3.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B5",
+      "field": "topics_id",
+      "old": 64,
+      "new": 24,
+      "reason": "После раскрытия скобок x² сокращается, уравнение становится линейным; лист 64 об определении квадратного уравнения не описывает решение.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "reports/pilot_46_50/evidence/v48_page_2.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "B11",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Площадь поверхности призмы",
+      "reason": "Ищется площадь боковой поверхности правильной шестиугольной призмы; цилиндр только описан вокруг неё, лист 579 о поверхности цилиндра не подходит.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "reports/pilot_46_50/evidence/v48_page_2.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    }
+  ]
+}

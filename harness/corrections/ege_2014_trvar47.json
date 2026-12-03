@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar47",
+  "source_url": "https://alexlarin.net/ege/2014/trvar47.html",
+  "pdf_sha256": "87a6cb08b315ccbd0b4c8cc2a2fd7dfcca407a6728bb9782411e5de45af89af5",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "condition",
+      "old": "Перемножаются все выражения вида $+1^{1/2} \\pm 2^{1/2} \\pm ... \\pm 99^{1/2} \\pm 100^{1/2}$ (при всевозможных комбинациях знаков).\nа) Может ли результат являться целым числом?\nб) Может ли результат являться квадратом целого числа?",
+      "new": "Перемножаются все выражения вида $\\pm 1^{1/2} \\pm 2^{1/2} \\pm ... \\pm 99^{1/2} \\pm 100^{1/2}$ (при всевозможных комбинациях знаков).\nа) Может ли результат являться целым числом?\nб) Может ли результат являться квадратом целого числа?",
+      "reason": "Первый знак в источнике тоже $\\pm$, а не $+$; OCR потерял минус.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_3.png"
+      ],
+      "method": "manual-source-and-page-image-review, 2026-12-03"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Да.\nб) Да.",
+      "reason": "Опубликованное решение на странице варианта: после раскрытия скобок произведение является полным квадратом целого числа.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.html",
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_3.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 637,
+      "new": 138,
+      "reason": "Произведение радикалов исследуется через симметрию и полный квадрат; делимость нацело из листа 637 не является существом решения.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_3.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    }
+  ]
+}

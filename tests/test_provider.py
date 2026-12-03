@@ -273,8 +273,8 @@ def test_selected_openrouter_defaults_payload_and_cache_profile(tmp_path, monkey
     assert all("thinking" not in call["json"] for call in session.calls)
     ocr_identity = settings.identity("ocr")
     classification_identity = settings.identity("classification")
-    assert ocr_identity["free_providers"][0]["reasoning"] == {"effort": "none"}
-    assert "reasoning" not in classification_identity["free_providers"][0]
+    assert next(p for p in ocr_identity["free_providers"] if p["provider"] == "openrouter")["reasoning"] == {"effort": "none"}
+    assert "reasoning" not in next(p for p in classification_identity["free_providers"] if p["provider"] == "openrouter")
     monkeypatch.setattr(provider, "_request_options", lambda name, model, stage:
                         {"reasoning": {"effort": "low"}} if stage == "ocr" else {})
     assert settings.identity("ocr") != ocr_identity

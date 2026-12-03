@@ -7,6 +7,7 @@ CLI выбирает контексты, а этот модуль управля
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from dataclasses import replace
 from pathlib import Path
 import re
 import time
@@ -357,12 +358,13 @@ def _complete_report(report, started):
 
 
 def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=False,
-              resume_from=None):
+              no_ai=False, resume_from=None):
     """Последовательно обработать варианты и вернуть итоговый отчёт с его путём.
 
     Переданный client принадлежит вызывающему коду; созданный здесь клиент
     закрывается после запуска. fresh_ai изолирует AI-кэши, resume_from повторно
     использует сохранённые пути. local_only ограничивает только источники.
+    no_ai запрещает любые HTTP-запросы к AI-провайдерам.
     Ошибки вариантов записываются в манифест; авторизация/баланс блокируют
     последующие платные попытки всего пакета. KeyboardInterrupt сохраняется
     в отчёте и передаётся CLI для корректного кода завершения.
@@ -370,6 +372,8 @@ def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=Fal
     base_dir = Path(base_dir)
     if fresh_ai and resume_from:
         raise ValueError("--fresh-ai создаёт новую попытку; для продолжения прежней используйте только --resume")
+    if fresh_ai and no_ai:
+        raise ValueError("--fresh-ai создаёт новые AI-кэши и несовместим с --no-ai")
     resumed = {}
     if resume_from:
         resumed = {v["variant_key"]: v for v in _read_resume_manifest(resume_from)["variants"]}
@@ -384,7 +388,7 @@ def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=Fal
     manifest_path = report_dir / "manifest.json"
     report = {
         "run_id": run_id, "started_at": datetime.now(timezone.utc).isoformat(),
-        "fresh_ai": fresh_ai, "resume_from": str(resume_from) if resume_from else None,
+        "fresh_ai": fresh_ai, "no_ai": no_ai, "local_only": local_only, "resume_from": str(resume_from) if resume_from else None,
         "provider": "deepseek-direct", "status": "RUNNING",
         "variants": [_new_variant_state(context) for context in contexts],
     }
@@ -395,7 +399,10 @@ def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=Fal
 
     save()
     owned_client = client is None
-    client = client or DeepSeekClient(DeepSeekSettings.from_env(base_dir))
+    client = client or DeepSeekClient(DeepSeekSettings.from_env(base_dir, no_ai=no_ai))
+    original_settings = client.settings
+    if no_ai:
+        client.settings = replace(client.settings, no_ai=True)
     if client.settings.free_providers:
         report["provider"] = "fallback-chain"
     blocked = None
@@ -419,6 +426,8 @@ def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=Fal
         save()
         if owned_client:
             client.close()
+        else:
+            client.settings = original_settings
     print(f"Отчёт запуска: {manifest_path}", flush=True)
     return {**report, "manifest_path": str(manifest_path)}
 

@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar49",
+  "source_url": "https://alexlarin.net/ege/2014/trvar49.html",
+  "pdf_sha256": "3d2ff485605383e801986f4c3c5ba8ce515ecbf59d80c27b107fab707c2e3166",
+  "corrections": [
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "По закону Ома для полной цепи сила тока, измеряемая в амперах, равна $I=\\frac{\\varepsilon}{R+r}$, где $\\varepsilon$ — ЭДС источника (в вольтах), $r=1$ Ом — его внутреннее сопротивление, $R$ — сопротивление цепи (в омах). При каком наименьшем",
+      "new": "По закону Ома для полной цепи сила тока, измеряемая в амперах, равна $I=\\frac{\\varepsilon}{R+r}$, где $\\varepsilon$ — ЭДС источника (в вольтах), $r=1$ Ом — его внутреннее сопротивление, $R$ — сопротивление цепи (в омах). При каком наименьшем сопротивлении цепи сила тока будет составлять не более 5% от силы тока короткого замыкания $I_{\\text{кз}}=\\frac{\\varepsilon}{r}$? (Ответ выразите в омах.)",
+      "reason": "Условие продолжается на следующей странице; OCR оборвал вопрос после «При каком наименьшем».",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png"
+      ],
+      "method": "manual-source-and-page-image-review, 2026-12-03"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": 574,
+      "reason": "Сечение пирамиды параллельно рёбрам AC и SB; перпендикулярность плоскостей из листа 571 не задана.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 493,
+      "new": "Доказательство числовых неравенств",
+      "reason": "Доказываются числовые неравенства для суммы n чисел; лист 493 о неравенствах для элементов треугольника относится к планиметрии.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png",
+        "data/exams.csv; data/topics.csv (полные деревья)"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    }
+  ]
+}

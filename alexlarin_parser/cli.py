@@ -30,13 +30,14 @@ BASE_DIR = PROJECT_ROOT
 INPUT_DIR = BASE_DIR / "input"
 
 
-def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False):
+def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False, no_ai=False):
     """Обработать один вариант через общий изолированный поток.
 
     Args:
         page_url: URL страницы варианта; прежний адрес 542 остаётся значением
             по умолчанию для совместимости одиночного запуска.
         fresh_ai: Использовать новый изолированный AI-кэш для измерений.
+        no_ai: Запретить модельные HTTP-запросы, разрешить совместимые кэши.
         local_only: Запретить сетевое скачивание исходников; AI-кэш и
             разрешённые модельные запросы работают по обычным правилам.
 
@@ -46,7 +47,7 @@ def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False):
     from .pipeline import run_batch
     from .context import VariantContext
     return run_batch(BASE_DIR, [VariantContext.from_url(page_url, BASE_DIR)],
-                     fresh_ai=fresh_ai, local_only=local_only)
+                     fresh_ai=fresh_ai, local_only=local_only, no_ai=no_ai)
 
 
 def build_argument_parser():
@@ -64,6 +65,7 @@ def build_argument_parser():
     parser.add_argument("--plan", action="store_true", help="Показать выбор и пути без платных вызовов")
     parser.add_argument("--fresh-ai", action="store_true", help="Изолированные новые AI-кэши, прежние сохраняются")
     parser.add_argument("--local-only", action="store_true", help="Использовать только проверенные локальные исходники")
+    parser.add_argument("--no-ai", action="store_true", help="Запретить любые HTTP-запросы к AI-провайдерам; использовать только совместимые кэши")
     parser.add_argument("--max-variants", type=int, default=5, help="Предохранитель размера платного пакета (по умолчанию 5)")
     return parser
 
@@ -85,6 +87,8 @@ def cli(argv=None):
     parser = build_argument_parser()
     args = parser.parse_args(argv)
     try:
+        if args.fresh_ai and args.no_ai:
+            raise ValueError("--fresh-ai создаёт новые AI-кэши и несовместим с --no-ai")
         numbers = parse_selection(args.batch) if args.batch else None
         contexts = selected_contexts(BASE_DIR, numbers=numbers,
                                      url=args.url or (DEFAULT_PAGE_URL if not args.batch and not args.resume else None),
@@ -95,7 +99,8 @@ def cli(argv=None):
         if args.max_variants <= 0 or len(contexts) > args.max_variants:
             raise ValueError("Размер пакета превышает --max-variants; сначала проверьте --plan")
         result = run_batch(BASE_DIR, contexts, fresh_ai=args.fresh_ai,
-                           local_only=args.local_only, resume_from=args.resume)
+                           local_only=args.local_only, no_ai=args.no_ai,
+                           resume_from=args.resume)
         return {"SUCCESS": 0, "NEEDS_REVIEW": 2, "FAILED": 1}[result["status"]]
     except KeyboardInterrupt:
         print("Запуск прерван; проверенные страницы и отчёт сохранены", file=sys.stderr)

@@ -123,13 +123,13 @@ def _provider_api_key(prefix):
     return key
 
 
-def _load_free_providers():
+def _load_free_providers(*, include_unkeyed=False):
     providers = []
     for name, prefix, base_url in _ACTIVE_FREE_ENDPOINTS:
         api_key = _provider_api_key(prefix)
         ocr_model = _provider_model(prefix, "ocr")
         classification_model = _provider_model(prefix, "classification")
-        if not api_key or not (ocr_model or classification_model):
+        if (not api_key and not include_unkeyed) or not (ocr_model or classification_model):
             continue
 
         if name == "openrouter" and any(
@@ -225,6 +225,8 @@ class DeepSeekSettings:
     rate_limits: tuple[ProviderLimits, ...] = ()
     rate_limit_path: Path | None = None
     configuration_issues: tuple[tuple[str, str, str], ...] = ()
+    no_ai: bool = False
+    cache_providers: tuple[_FreeProvider, ...] | None = None
 
 
     def __post_init__(self):
@@ -246,12 +248,13 @@ class DeepSeekSettings:
             raise ValueError("Квоты должны задаваться один раз для каждого известного провайдера")
 
     @classmethod
-    def from_env(cls, base_dir=None):
+    def from_env(cls, base_dir=None, no_ai=False):
         """Собрать настройки транспорта, провайдеров и квот без обращения к API.
 
         Если base_dir задан, сначала прочитать его .env через load_env;
         существующие переменные окружения сохраняют приоритет. Неверные
         числа и значения настроек вызывают ValueError при создании объекта.
+        no_ai запрещает любые HTTP-запросы к AI-провайдерам.
         """
         if base_dir is not None:
             load_env(Path(base_dir) / ".env")
@@ -271,6 +274,8 @@ class DeepSeekSettings:
             rate_limits=rate_limits,
             rate_limit_path=(Path(base_dir) / "input" / "cache" / "provider_quotas.json"
                              if base_dir is not None else None),
+            no_ai=no_ai,
+            cache_providers=_load_free_providers(include_unkeyed=True),
         )
 
     def identity(self, stage):
@@ -279,6 +284,8 @@ class DeepSeekSettings:
         Поле thinking для OCR фиксировано, для классификации берётся
         из настроек. Тайм-ауты не влияют на содержимое ответа; DPI хранится
         отдельно в схеме рендеринга страницы, поэтому этих полей здесь нет.
+        Профили кэша из окружения включают модели без ключей: доступность
+        транспорта не меняет совместимость уже сохранённого ответа.
         """
         identity = {
             "provider": "deepseek-direct", "base_url": self.base_url,
@@ -290,7 +297,7 @@ class DeepSeekSettings:
             {"provider": provider.name, "base_url": provider.base_url, "model": model,
              **_request_options(provider.name, model, stage),
              **({"image_detail": "high"} if provider.name == "groq" and stage == "ocr" else {})}
-            for provider in self.free_providers
+            for provider in (self.cache_providers if self.cache_providers is not None else self.free_providers)
             if (model := provider.model_for(stage))
         ]
         if free:
@@ -349,6 +356,11 @@ class DeepSeekClient:
     def _request_json(self, messages, *, stage, debug_dir, validate):
         if stage not in {"ocr", "classification"}:
             raise ValueError("Неизвестный этап AI")
+        if self.settings.no_ai:
+            raise ProviderError(
+                f"{stage}: AI-запросы запрещены аргументом --no-ai; "
+                "совместимый локальный или общий кэш отсутствует либо несовместим"
+            )
 
         # Номер логического запроса не является счётчиком HTTP. Причины
         # отсутствующей конфигурации нужны и для не созданных адаптеров.
@@ -431,6 +443,8 @@ class DeepSeekClient:
     def _request_once(
         self, messages, *, stage, debug_dir, provider, base_url, model, api_key, validate
     ):
+        if self.settings.no_ai:
+            raise ProviderError(f"{stage}: AI-запросы запрещены аргументом --no-ai")
         paid = provider == "deepseek-direct"
         token_field = "max_completion_tokens" if provider == "groq" else "max_tokens"
         payload = {
