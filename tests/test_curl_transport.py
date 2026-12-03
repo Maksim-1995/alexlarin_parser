@@ -63,7 +63,7 @@ def test_default_groq_profile_uses_curl_and_records_provenance(tmp_path, monkeyp
     assert payload["max_completion_tokens"] == settings.max_tokens
     assert "max_tokens" not in payload and "thinking" not in payload
     assert (payload.get("reasoning_effort") == "none") == (stage == "ocr")
-    assert settings.identity(stage)["free_providers"][0]["model"] == payload["model"]
+    assert next(p for p in settings.identity(stage)["free_providers"] if p["provider"] == "groq")["model"] == payload["model"]
     if stage == "ocr":
         assert settings.identity(stage)["free_providers"][0]["reasoning_effort"] == "none"
     assert float(options["connect-timeout"]) == 15 and float(options["max-time"]) == 135
@@ -176,7 +176,7 @@ def test_groq_image_detail_is_adapted_without_mutating_fallback_input(tmp_path, 
     assert sent[0]["content"][1]["image_url"]["detail"] == "high"
     assert sent[0]["content"][2] == original[0]["content"][2]
     assert messages == original == paid_payloads[0]["messages"]
-    identity = client.settings.identity("ocr")["free_providers"][0]
+    identity = next(p for p in client.settings.identity("ocr")["free_providers"] if p["provider"] == "groq")
     assert identity["image_detail"] == "high"
     assert "image_detail" not in client.settings.identity("classification")["free_providers"][0]
 

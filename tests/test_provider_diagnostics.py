@@ -31,7 +31,8 @@ def test_pipeline_error_keeps_http_failure_and_each_configuration_skip(project, 
     (base / ".env").write_text(
         "OCR_DPI=72\nDEEPSEEK_API_KEY=\nGEMINI_API_KEY=test-gemini\n"
         f"GEMINI_{stage.upper()}_MODEL=test-model\n"
-        f"NVIDIA_API_KEY=test-nvidia\nNVIDIA_{other_stage.upper()}_MODEL=test-model\n")
+        f"NVIDIA_API_KEY=test-nvidia\nNVIDIA_{other_stage.upper()}_MODEL=test-model\n"
+        f"NVIDIA_{stage.upper()}_MODEL=\n")
     reference = fixtures.FakeClient()
     session = Mock()
 

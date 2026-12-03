@@ -133,7 +133,9 @@ class, year, date, topic, exam_id, title, code, source_name, is_public, source_u
 Порядок цепочки фиксирован; провайдер без модели текущего этапа пропускается.
 Читаются `<PREFIX>_API_KEY`, `<PREFIX>_OCR_MODEL` и
 `<PREFIX>_CLASSIFICATION_MODEL` для GEMINI/NVIDIA/GROQ/OPENROUTER.
-Для Gemini/NVIDIA одного ключа недостаточно. Groq по умолчанию использует
+Для Gemini требуется явная модель. NVIDIA по умолчанию использует
+nvidia/nemotron-3.5-super-vl-120b-a12b для обоих этапов, reasoning_effort=none
+и response_format=json_object. Groq по умолчанию использует
 qwen/qwen3.8-27b для OCR (reasoning_effort=none) и openai/gpt-oss-120b
 для классификации; требуется curl. OpenRouter выбирает встроенные
 модели, если переменная модели отсутствует: Super VL :free для OCR с
@@ -167,14 +169,14 @@ HTTP 401/402/403 отключают отказавшего провайдера;
 по тарифам не реализован: `cost` всегда `None`. Неполный usage отмечается через
 `unknown_usage_attempts`; неизвестные затраты не считаются нулевыми.
 
-Шаблон NVIDIA оставляет модели этапов пустыми: первоначальная Qwen3.5-122B
+Первоначальная NVIDIA Qwen3.5-122B
 вернула HTTP 410 (снята с hosted API). Изолированная замена Nemotron 3.5 Super VL
 подтвердила HTTP 200 и схему OCR одной страницы через fallback, но допустила
 ошибку текста. Классификация завершилась length с пустым content; успешный
-полный поток NVIDIA не подтверждён. Доказательства — reports/nvidia_41_check/.
+полный поток в пилоте №41 не подтверждён. Доказательства — reports/nvidia_41_check/.
 Адаптер отправляет PNG через `image_url` (base64 data URI), классификацию —
-текстом на `https://integrate.api.nvidia.com/v1/chat/completions`, без thinking
-и response_format. Контракт OCR и
+текстом на `https://integrate.api.nvidia.com/v1/chat/completions`, без thinking.
+JSON mode и reasoning_effort задаются только выбранному профилю Nemotron. Контракт OCR и
 валидаторы этапов сохранены. Подробности и ссылки на NVIDIA — в README.
 
 Локальные `<PREFIX>_RPM`/`<PREFIX>_RPD` читаются для пяти активных провайдеров, включая Groq.

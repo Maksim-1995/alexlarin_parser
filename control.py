@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from alexlarin_parser import control_reports
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -70,19 +72,56 @@ def get_range() -> tuple[int, int]:
     return start, end
 
 
+def process_next_variants() -> int | None:
+    """Показать локальный выбор и запустить CLI только после явного согласия."""
+    selected = control_reports.next_variants(ROOT)
+    control_reports.show_variants(selected)
+    if not selected:
+        return None
+    print(f"Выбрано вариантов: {len(selected)} (максимум 5).")
+    print("Возможны AI-запросы, включая платный DeepSeek.")
+    confirmation = input("Начать обработку? Введите да/yes: ").strip().lower()
+    if confirmation not in {"да", "yes"}:
+        print("Обработка отменена")
+        return None
+    selection = ",".join(str(row["number"]) for row in selected)
+    return run_parser("--batch", selection, "--max-variants", str(len(selected)))
+
+
+MENU = """
+==================================================
+            ALEXLARIN PARSER CONTROL
+==================================================
+
+ОБРАБОТКА
+ 1. Обработать один вариант
+ 2. Обработать диапазон вариантов
+ 3. Проверить план
+ 4. Пересобрать локально без AI-запросов
+ 5. Возобновить прерванный запуск
+
+ОТЧЁТНОСТЬ
+ 6. Показать последний отчёт
+ 7. Показать статистику AI-провайдеров
+ 8. Показать варианты NEEDS_REVIEW
+ 9. Показать варианты SUCCESS
+10. Показать общий прогресс
+
+АВТОМАТИЗАЦИЯ
+11. Найти следующие 5 необработанных вариантов
+12. Обработать следующие 5 необработанных вариантов
+
+ 0. Выход
+==================================================
+"""
+
+
 def main() -> None:
     """Показывает меню управления."""
 
     while True:
         try:
-            print(
-                "\n1. Обработать один вариант"
-                "\n2. Обработать диапазон"
-                "\n3. Проверить план"
-                "\n4. Пересобрать локально без AI-запросов"
-                "\n5. Возобновить прерванный запуск"
-                "\n0. Выход"
-            )
+            print(MENU)
 
             choice = input("\nВыберите действие: ").strip()
 
@@ -136,6 +175,24 @@ def main() -> None:
                     continue
 
                 run_parser("--resume", str(manifest_path))
+
+            elif choice in {"6", "7", "8", "9", "10", "11", "12"}:
+                try:
+                    if choice == "6":
+                        control_reports.show_latest(ROOT)
+                    elif choice == "7":
+                        control_reports.show_providers(ROOT)
+                    elif choice in {"8", "9", "10"}:
+                        status = {"8": "NEEDS_REVIEW", "9": "SUCCESS"}.get(choice)
+                        control_reports.show_progress(ROOT, status=status)
+                    elif choice == "11":
+                        control_reports.show_variants(
+                            control_reports.next_variants(ROOT)
+                        )
+                    else:
+                        process_next_variants()
+                except (OSError, ValueError) as error:
+                    print(f"Локальные данные недоступны: {error}")
 
             else:
                 print("Неизвестная команда")

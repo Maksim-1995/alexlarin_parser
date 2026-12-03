@@ -257,6 +257,25 @@ def chain_settings(tmp_path, monkeypatch):
     return DeepSeekSettings.from_env(tmp_path)
 
 
+def test_selected_nvidia_defaults_payload_and_cache_profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(os, "environ", {"NVIDIA_API_KEY": TEST_KEY})
+    settings = DeepSeekSettings.from_env(tmp_path)
+    selected, = settings.free_providers
+    assert selected.ocr_model == selected.classification_model == provider.NVIDIA_DEFAULT_MODELS["ocr"]
+    session = FakeSession(FakeResponse(), FakeResponse())
+    client = DeepSeekClient(settings, session=session)
+    for stage in ("ocr", "classification"):
+        result = client.request_json(MESSAGES, stage=stage, debug_dir=tmp_path)
+        assert result.provenance["provider"] == "nvidia-nim"
+        payload = session.calls[-1]["json"]
+        assert payload["reasoning_effort"] == "none"
+        assert payload["response_format"] == {"type": "json_object"}
+        assert "thinking" not in payload
+        profile = next(p for p in settings.identity(stage)["free_providers"] if p["provider"] == "nvidia-nim")
+        assert profile["reasoning_effort"] == payload["reasoning_effort"]
+        assert profile["response_format"] == payload["response_format"]
+
+
 def test_selected_openrouter_defaults_payload_and_cache_profile(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "environ", {"OPEN_ROUTER_API_KEY": TEST_KEY})
     settings = DeepSeekSettings.from_env(tmp_path)
@@ -275,8 +294,10 @@ def test_selected_openrouter_defaults_payload_and_cache_profile(tmp_path, monkey
     classification_identity = settings.identity("classification")
     assert next(p for p in ocr_identity["free_providers"] if p["provider"] == "openrouter")["reasoning"] == {"effort": "none"}
     assert "reasoning" not in next(p for p in classification_identity["free_providers"] if p["provider"] == "openrouter")
+    original_options = provider._request_options
     monkeypatch.setattr(provider, "_request_options", lambda name, model, stage:
-                        {"reasoning": {"effort": "low"}} if stage == "ocr" else {})
+                        {"reasoning": {"effort": "low"}} if name == "openrouter" and stage == "ocr"
+                        else original_options(name, model, stage))
     assert settings.identity("ocr") != ocr_identity
     assert settings.identity("classification") == classification_identity
 

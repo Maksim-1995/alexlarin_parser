@@ -69,16 +69,22 @@ GROQ_DEFAULT_MODELS = {
     "ocr": "qwen/qwen3.8-27b",
     "classification": "openai/gpt-oss-120b",
 }
+NVIDIA_DEFAULT_MODELS = {
+    "ocr": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "classification": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+}
 
 
 def _provider_model(prefix, stage):
-    default = {"OPENROUTER": OPENROUTER_DEFAULT_MODELS,
+    default = {"NVIDIA": NVIDIA_DEFAULT_MODELS, "OPENROUTER": OPENROUTER_DEFAULT_MODELS,
                "GROQ": GROQ_DEFAULT_MODELS}.get(prefix, {}).get(stage, "")
     # Явно пустая переменная отключает этап; отсутствующая выбирает профиль.
     return os.environ.get(f"{prefix}_{stage.upper()}_MODEL", default).strip()
 
 
 def _request_options(provider, model, stage):
+    if provider == "nvidia-nim" and model == NVIDIA_DEFAULT_MODELS[stage]:
+        return {"reasoning_effort": "none", "response_format": {"type": "json_object"}}
     if provider == "groq" and model == GROQ_DEFAULT_MODELS["ocr"]:
         return {"reasoning_effort": "none"}
     if provider == "openrouter" and stage == "ocr" and model == OPENROUTER_DEFAULT_MODELS["ocr"]:
