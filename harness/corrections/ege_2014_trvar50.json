@@ -8,24 +8,24 @@
       "source_label": "B12",
       "field": "condition",
       "old": "Рейтинг $R$ интернет-магазинов вычисляется по формуле\n$$R=r_{\\text{пок}}-\\frac{r_{\\text{пок}}-r_{\\text{экс}}}{(K+1)^{\\frac{r_{\\text{пок}}+0,1}{0,02K}}}$$\nгде $r_{\\text{пок}}$ — средняя оценка магазина покупателями (от 0 до 1), $r_{\\text{экс}}$ — оценка магазина экспертами (от 0 до 0,7) и $K$ — число покупателей, оценивших магазин.",
-      "new": "Рейтинг $R$ интернет-магазинов вычисляется по формуле\n$$R=r_{\\text{пок}}-\\frac{r_{\\text{пок}}-r_{\\text{экс}}}{(K+1)^{\\frac{r_{\\text{пок}}+0,1}{0,02K}}}$$\nгде $r_{\\text{пок}}$ — средняя оценка магазина покупателями (от 0 до 1), $r_{\\text{экс}}$ — оценка магазина экспертами (от 0 до 0,7) и $K$ — число покупателей, оценивших магазин. Найдите рейтинг интернет-магазина «Альфа», если число покупателей, оставивших отзыв о магазине, равно 7, их средняя оценка равна 0,32, а оценка экспертов равна 0,34.",
-      "reason": "Условие продолжается на следующей странице; OCR не включил сам вопрос задачи.",
+      "new": "Рейтинг $R$ интернет-магазинов вычисляется по формуле\n$$R=r_{\\text{пок}}-\\frac{r_{\\text{пок}}-r_{\\text{экс}}}{(K+1)^{\\frac{0,02K}{r_{\\text{пок}}+0,1}}}$$\nгде $r_{\\text{пок}}$ — средняя оценка магазина покупателями (от 0 до 1), $r_{\\text{экс}}$ — оценка магазина экспертами (от 0 до 0,7) и $K$ — число покупателей, оценивших магазин. Найдите рейтинг интернет-магазина «Альфа», если число покупателей, оставивших отзыв о магазине, равно 7, их средняя оценка равна 0,32, а оценка экспертов равна 0,34.",
+      "reason": "Восстановлены продолжение вопроса на странице 3 и направление дроби в показателе: 0,02K / (r_пок + 0,1).",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_2.png",
         "reports/pilot_46_50/evidence/v50_page_3.png"
       ],
-      "method": "manual-source-and-page-image-review, 2026-12-03"
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     },
     {
       "source_label": "C6",
       "field": "answer",
       "old": "",
       "new": "а) $n = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 18$.\nб) $n \\le m$ или $n - m = \\text{НОД}(m, n)$.",
-      "reason": "Ответ на странице варианта и совпадающая публикация МЦНМО, задача 98111 (Квант 1992, Турнир городов 13), дают одно и то же условие: n ≤ m или n − m = НОД(m, n); перенесено без собственного решения.",
+      "reason": "Точный ответ пунктов а/б опубликован в сохранённом HTML самого варианта под решением C6; внешний источник не использован.",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar50.html",
-        "https://problems.ru/view_problem_details_new.php?id=98111",
-        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "input/variants/ege_2014_trvar50/source/trvar50.html",
         "reports/pilot_46_50/evidence/v50_page_3.png"
       ],
       "method": "published-source-transcription"
@@ -42,6 +42,34 @@
         "data/exams.csv; data/topics.csv (полные деревья)"
       ],
       "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "B11",
+      "field": "topics_id",
+      "old": 118,
+      "new": 120,
+      "reason": "Преобразование произведения степеней одного основания.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": "Делимость и разбиение на равные части",
+      "new": 640,
+      "reason": "Опубликованный критерий выражается через НОД чисел школьников и шоколадок; существующий лист подходит.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar50.pdf",
+        "reports/pilot_46_50/evidence/v50_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     }
   ]
 }

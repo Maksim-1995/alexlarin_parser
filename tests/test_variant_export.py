@@ -257,6 +257,16 @@ def test_raised_graph_uses_unique_overlapping_explicit_reference(first_condition
     assert variant_export._owner(pymupdf.Rect(660, 37, 817, 224), anchors, given, 2, 842) == expected
 
 
+def test_raised_geometry_does_not_belong_to_preceding_equation():
+    anchors = [{"source_label": "B5", "x": 28, "y": 321, "y1": 335},
+               {"source_label": "B6", "x": 28, "y": 364, "y1": 378},
+               {"source_label": "B7", "x": 28, "y": 444, "y1": 458}]
+    tasks = [{"source_label": "B5", "condition": "Найдите корень уравнения $x^2-4=(x-2)^2$."},
+             {"source_label": "B6", "condition": "Касательные CA и CB к окружности образуют угол 122 градуса."},
+             {"source_label": "B7", "condition": "Найдите значение выражения."}]
+    assert variant_export._owner(pymupdf.Rect(281, 308, 413, 435), anchors, tasks, 2, 842) == "B6"
+
+
 def test_vector_detection_excludes_table_grid_and_tall_radical_but_keeps_geometry():
     with pymupdf.open() as document:
         page = document.new_page(width=600, height=600)

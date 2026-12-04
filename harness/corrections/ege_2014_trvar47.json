@@ -24,7 +24,7 @@
       "reason": "Опубликованное решение на странице варианта: после раскрытия скобок произведение является полным квадратом целого числа.",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar47.html",
-        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "input/variants/ege_2014_trvar47/source/trvar47.html",
         "reports/pilot_46_50/evidence/v47_page_3.png"
       ],
       "method": "published-source-transcription"
@@ -41,6 +41,74 @@
         "data/exams.csv; data/topics.csv (полные деревья)"
       ],
       "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "B7",
+      "field": "condition",
+      "old": "Найдите значение выражения $\\sqrt[3]{27} \\cdot \\sqrt[3]{9}$",
+      "new": "Найдите значение выражения $\\sqrt[9]{27} \\cdot \\sqrt[3]{9}$",
+      "reason": "В PDF первый корень девятой степени, второй — кубический.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_2.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B1",
+      "field": "topics_id",
+      "old": 19,
+      "new": 18,
+      "reason": "Стоимость 1,20 рубля и десятичный ответ: арифметическая задача с дробями.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_1.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 474,
+      "new": 141,
+      "reason": "Оптимальный выбор покупки с сертификатом; процентной ставки в условии нет.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B12",
+      "field": "exams_id",
+      "old": 127,
+      "new": 126,
+      "reason": "Уравнение относительно времени квадратичное; под корнем только известные константы.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 440,
+      "new": 65,
+      "reason": "После подстановки известных постоянных получается квадратное уравнение относительно времени.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar47.pdf",
+        "reports/pilot_46_50/evidence/v47_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     }
   ]
 }

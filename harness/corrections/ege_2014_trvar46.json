@@ -36,7 +36,7 @@
       "reason": "Опубликованное решение на странице варианта: d делится на 6, поэтому не может быть простым числом, в том числе 2.",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar46.html",
-        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "input/variants/ege_2014_trvar46/source/trvar46.html",
         "reports/pilot_46_50/evidence/v46_page_3.png"
       ],
       "method": "published-source-transcription"
@@ -66,6 +66,46 @@
         "data/exams.csv; data/topics.csv (полные деревья)"
       ],
       "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "B4",
+      "field": "condition",
+      "old": "Независимое агентство каждый месяц определяет рейтинги $R$ новостных сайтов на основе показателей информативности $In$, оперативности $Op$ и объективности $Tr$ публикаций. Каждый отдельный показатель оценивается целыми числами от -2 до 2. Итоговый рейтинг вычисляется по формуле $R = 25 \\cdot \\left( \\frac{2In + Op + 3Tr}{6} + 2 \\right)$. В таблице даны оценки каждого показателя для нескольких новостных сайтов. Определите наивысший рейтинг новостных сайтов, представленных в таблице. Запишите его в ответ, округлив до целого числа.",
+      "new": "Независимое агентство каждый месяц определяет рейтинги $R$ новостных сайтов на основе показателей информативности $In$, оперативности $Op$ и объективности $Tr$ публикаций. Каждый отдельный показатель оценивается целыми числами от -2 до 2. Итоговый рейтинг вычисляется по формуле $R = 25 \\cdot \\left( \\frac{2In + Op + 3Tr}{6} + 2 \\right)$. В таблице даны оценки каждого показателя для нескольких новостных сайтов. Определите наивысший рейтинг новостных сайтов, представленных в таблице. Запишите его в ответ, округлив до целого числа.\n<table><tr><th>Сайт</th><th>Информативность</th><th>Оперативность</th><th>Объективность</th></tr><tr><td>VoKak.ru</td><td>-1</td><td>-1</td><td>-1</td></tr><tr><td>NashiNovosti.com</td><td>2</td><td>2</td><td>-1</td></tr><tr><td>Bezvrak.ru</td><td>-1</td><td>2</td><td>0</td></tr><tr><td>Zhizni.net</td><td>-1</td><td>-1</td><td>-2</td></tr></table>",
+      "reason": "Восстановлены все ячейки таблицы из PDF; в OCR и рисунках таблицы не было.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_2.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B7",
+      "field": "topics_id",
+      "old": 121,
+      "new": 120,
+      "reason": "Умножение и деление степеней одного основания; показатели различаются.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B11",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Объём цилиндра и вытеснение жидкости",
+      "reason": "Ищется объём вытесненной жидкости, а не площадь поверхности цилиндра.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar46.pdf",
+        "reports/pilot_46_50/evidence/v46_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     }
   ]
 }

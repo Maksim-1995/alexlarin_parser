@@ -12,7 +12,7 @@
       "reason": "Опубликованное решение на странице варианта: для 51 растения получено противоречие, а для 50 доказано m ≤ 34.",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar48.html",
-        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "input/variants/ege_2014_trvar48/source/trvar48.html",
         "reports/pilot_46_50/evidence/v48_page_3.png"
       ],
       "method": "published-source-transcription"
@@ -34,14 +34,43 @@
       "source_label": "B11",
       "field": "topics_id",
       "old": 579,
-      "new": "Площадь поверхности призмы",
-      "reason": "Ищется площадь боковой поверхности правильной шестиугольной призмы; цилиндр только описан вокруг неё, лист 579 о поверхности цилиндра не подходит.",
+      "new": 659,
+      "reason": "В полном каталоге есть лист «Площади поверхностей» для многогранников; новая строковая тема не нужна.",
       "evidence": [
         "https://alexlarin.net/ege/2014/trvar48.pdf",
         "reports/pilot_46_50/evidence/v48_page_2.png",
-        "data/exams.csv; data/topics.csv (полные деревья)"
+        "data/exams.csv",
+        "data/topics.csv"
       ],
-      "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B6",
+      "field": "topics_id",
+      "old": 670,
+      "new": 182,
+      "reason": "Угол между двумя касательными; касательная и хорда не образуют заданный угол.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "reports/pilot_46_50/evidence/v48_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 550,
+      "new": "Комбинаторные оценки числа различающихся признаков",
+      "reason": "Исследуется число попарно отличающихся двоичных описаний через двойной подсчёт, а не правила суммы и произведения.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar48.pdf",
+        "reports/pilot_46_50/evidence/v48_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     }
   ]
 }

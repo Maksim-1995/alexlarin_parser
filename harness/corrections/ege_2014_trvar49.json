@@ -41,6 +41,110 @@
         "data/exams.csv; data/topics.csv (полные деревья)"
       ],
       "method": "manual-source-and-full-catalogue-review, 2026-12-03"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 476,
+      "new": 141,
+      "reason": "Выбор поставщика по расчётной стоимости с доставкой; требуется минимум из трёх значений.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "B11",
+      "field": "topics_id",
+      "old": 121,
+      "new": 120,
+      "reason": "Деление степеней с одинаковым основанием и разными показателями.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C1",
+      "field": "condition",
+      "old": "а) Решите уравнение $4\\cos 2x+4\\cos^2 x=3$\\nб) Найдите все корни на промежутке $\\left[\\frac{3}{4};1\\right]$",
+      "new": "а) Решите уравнение $4^{\\cos 2x}+4^{\\cos^2 x}=3$\nб) Найдите все корни на промежутке $\\left[\\frac{3}{4};1\\right]$",
+      "reason": "В PDF косинусы стоят в показателях степеней числа 4; восстановлены оба показателя.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C1",
+      "field": "exams_id",
+      "old": 200,
+      "new": 207,
+      "reason": "После восстановления условия это сочетание показательных выражений с тригонометрией.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C1",
+      "field": "topics_id",
+      "old": 269,
+      "new": 260,
+      "reason": "Смешанное показательно-тригонометрическое уравнение; прежняя тема только квадратов синусов и косинусов не описывает всё условие.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C3",
+      "field": "condition",
+      "old": "Решите систему неравенств:\\n$\\begin{cases}\\frac{1}{x+6}+\\frac{1}{x-2}\\ge\\frac{1}{x-3}\\\\(x-3)\\sqrt{x^2+x-2}\\ge 0\\end{cases}$",
+      "new": "Решите систему неравенств:\n$\\begin{cases}\\frac{1}{x+6}+\\frac{1}{x-2}\\ge\\frac{1}{x-3}\\\\(x-3)\\sqrt{x^2+x-2}\\ge 0\\end{cases}$",
+      "reason": "Буквальный текстовый разделитель \\n заменён переводом строки; LaTeX cases не изменён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C4",
+      "field": "condition",
+      "old": "В выпуклом четырехугольнике KLMN точки A, B, C, D – середины сторон KL, LM, MN, NK соответственно. Известно, что KL=3. Отрезки AC и BD пересекаются в точке O. Площади четырехугольников KAOD, LAOB и NDOC равны соответственно 6, 6 и 9.\\nа) Докажите, что площади четырехугольников MCOB и NDOC равны\\nб) Найдите длину отрезка MN",
+      "new": "В выпуклом четырехугольнике KLMN точки A, B, C, D – середины сторон KL, LM, MN, NK соответственно. Известно, что KL=3. Отрезки AC и BD пересекаются в точке O. Площади четырехугольников KAOD, LAOB и NDOC равны соответственно 6, 6 и 9.\nа) Докажите, что площади четырехугольников MCOB и NDOC равны\nб) Найдите длину отрезка MN",
+      "reason": "Буквальный текстовый разделитель \\n заменён переводом строки; LaTeX cases не изменён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
+    },
+    {
+      "source_label": "C6",
+      "field": "condition",
+      "old": "n чисел (n > 1) называются близкими, если каждое из них меньше, чем сумма всех чисел, деленная на n-1. Пусть a, b, c, ... - n близких чисел, S - их сумма.\\nДокажите, что\\nа) все они положительны;\\nб) всегда a+b > c;\\nв) всегда a+b > S/(n-1).",
+      "new": "n чисел (n > 1) называются близкими, если каждое из них меньше, чем сумма всех чисел, деленная на n-1. Пусть a, b, c, ... - n близких чисел, S - их сумма.\nДокажите, что\nа) все они положительны;\nб) всегда a+b > c;\nв) всегда a+b > S/(n-1).",
+      "reason": "Буквальный текстовый разделитель \\n заменён переводом строки; LaTeX cases не изменён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar49.pdf",
+        "reports/pilot_46_50/evidence/v49_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-04"
     }
   ]
 }

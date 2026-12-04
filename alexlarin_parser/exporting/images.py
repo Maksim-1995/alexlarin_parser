@@ -58,6 +58,18 @@ def _owner(rect, anchors, tasks, page_number, page_width):
                           and reference.search(conditions.get(item["source_label"], ""))]
             if len(candidates) == 1:
                 return candidates[0]["source_label"]
+            # Геометрический рисунок иногда поднят до строки предыдущего
+            # уравнения, а текст геометрии не содержит слов «на рисунке».
+            # Перенос разрешён лишь от явного вычисления к единственной
+            # геометрической задаче внутри высоты рисунка.
+            calculation = re.compile(r"значение выражения|корень уравнения|решите уравнение", re.I)
+            geometry = re.compile(r"окружност|касательн|треугольник|трапеци|многогранник|пирамид|призм", re.I)
+            if calculation.search(conditions.get(owner["source_label"], "")):
+                candidates = [item for item in same_column
+                              if owner["y"] < item["y"] < rect.y1
+                              and geometry.search(conditions.get(item["source_label"], ""))]
+                if len(candidates) == 1:
+                    return candidates[0]["source_label"]
         return owner["source_label"]
     # Продолжение задачи может начинаться с рисунка в соседней колонке
     # перед первой новой меткой. Это всё ещё та же задача.
