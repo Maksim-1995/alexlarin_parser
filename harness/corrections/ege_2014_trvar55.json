@@ -1,0 +1,76 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar55",
+  "source_url": "https://alexlarin.net/ege/2014/trvar55.html",
+  "pdf_sha256": "3a7979209127db29abe343d665db4365aaec6ca6a8e5cc2a70a557dff2437b0d",
+  "corrections": [
+    {
+      "source_label": "B11",
+      "field": "condition",
+      "old": "Найдите значение выражения: $8\\tg150^{0} \\cdot \\sin(-300^{0}) \\cdot \\cos(720^{0})$",
+      "new": "Найдите значение выражения: $8\\tg150^{\\circ} \\cdot \\sin(-300^{\\circ}) \\cdot \\cos(720^{\\circ})$",
+      "reason": "Надстрочные нули при аргументах — знаки градуса.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar55.pdf",
+        "reports/success_51_55/evidence/v55_page_2.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) $S(n)\\le n^2-14$: число 13 нельзя представить суммой чисел вида $u^2-1$ для натуральных $u$.\nб) Например, $n=13$: $S(13)=155$.\nв) Если $n\\ge13$ и $S(n)=n^2-14$, то $S(2n)=(2n)^2-14$. Повторное удвоение даёт бесконечно много примеров.",
+      "reason": "Решу ЕГЭ 505687 прямо указывает источник «Ларин №55»; условие и все подпункты совпадают. Перенесены оценка, опубликованный пример n=13 и утверждение об удвоении.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar55.pdf",
+        "reports/success_51_55/evidence/v55_page_3.png",
+        "https://math-ege.sdamgia.ru/problem?id=505687",
+        "reports/success_51_55/evidence/c6_55_published.html"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B13",
+      "field": "exams_id",
+      "old": 191,
+      "new": 184,
+      "reason": "Ищется площадь поверхности куба, а не сферы.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar55.pdf",
+        "reports/success_51_55/evidence/v55_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 586,
+      "new": 659,
+      "reason": "Спрашивается поверхность многогранника — куба; площадь сферы не подходит.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar55.pdf",
+        "reports/success_51_55/evidence/v55_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 637,
+      "new": "Представление натуральных чисел суммами квадратов",
+      "reason": "Исследуются суммы произвольного числа квадратов; отдельного подходящего листа в полном справочнике нет.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar55.pdf",
+        "reports/success_51_55/evidence/v55_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    }
+  ]
+}

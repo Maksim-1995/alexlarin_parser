@@ -1,0 +1,172 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar54",
+  "source_url": "https://alexlarin.net/ege/2014/trvar54.html",
+  "pdf_sha256": "51821afbf0ca4c4234e54b72801b97e07e5e369e5e9fb413f70d9cede2084f67",
+  "corrections": [
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "Очень лёгкий заряженный металлический шарик с зарядом $q = 2 \\cdot 10^{-6}$ Кл скатывается по гладкой наклонной плоскости. В момент, когда его скорость составляет $v = 6$ м/с, на него начинает действовать постоянное магнитное поле, вектор индукции $B$ которого лежит в той же плоскости и составляет угол $\\alpha$ с направлением движения шарика. Значение индукции поля $B = 5 \\cdot 10^{-3}$ Тл. При этом на шарик действует сила",
+      "new": "Очень лёгкий заряженный металлический шарик с зарядом $q = 2 \\cdot 10^{-6}$ Кл скатывается по гладкой наклонной плоскости. В момент, когда его скорость составляет $v = 6$ м/с, на него начинает действовать постоянное магнитное поле, вектор индукции $B$ которого лежит в той же плоскости и составляет угол $\\alpha$ с направлением движения шарика. Значение индукции поля $B = 5 \\cdot 10^{-3}$ Тл. При этом на шарик действует сила Лоренца, направленная вверх перпендикулярно плоскости и равная $F_{\\text{Л}}=qvB\\sin\\alpha$ (Н). При каком наименьшем значении угла $\\alpha\\in[0^\\circ;180^\\circ]$ шарик оторвётся от поверхности, если для этого нужно, чтобы сила $F_{\\text{Л}}$ была не менее $3\\cdot10^{-8}$ Н?",
+      "reason": "Восстановлено продолжение условия с формулой силы и вопросом на следующей странице.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C3",
+      "field": "condition",
+      "old": "Решите систему неравенств:\n$\\left\\{\\begin{array}{l}\\left(\\frac{1}{2}\\right)^{\\sqrt{x^2-2x-15}}\\cdot 7^{(x+3)^2(x-5)}\\le 1\\\\\\left|x^2+3x\\right|+|x+5|\\le x^2+4x+9\\end{array}\\right.$",
+      "new": "Решите систему неравенств:\n$\\left\\{\\begin{array}{l}\\left(\\frac{1}{2}\\right)^{\\sqrt{(x^2-2x-15)^3}}\\cdot 7^{(x+3)^2(x-5)}\\le 1\\\\\\left|x^2+3x\\right|+|x+5|\\le x^2+4x+9\\end{array}\\right.$",
+      "reason": "В источнике под корнем находится куб всего трёхчлена; OCR потерял степень 3.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "Пусть $s(x)$ — сумма цифр, $N(x)$ — число цифр, больших 4. В опубликованном решении используется равенство $s(2x)=2s(x)-9N(x)$.\nа) У $a$ и $b$ одинаковы $s$ и $N$, поэтому $s(2a)=s(2b)$.\nб) $N(x)$ равно числу нечётных цифр в $2x$. Для чётных $a,b$ имеем $N(a/2)=N(b/2)$; формула даёт $s(a/2)=s(b/2)$.\nв) Применение пункта б к $10a$ и $10b$ даёт $s(5a)=s(5b)$.",
+      "reason": "МЦНМО, задача 97800 (Лисицкий, Квант М816): все три пункта условия совпадают после замены M/K на a/b; кратко перенесено опубликованное доказательство.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "https://problems.ru/view_problem_details_new.php?id=97800",
+        "reports/success_51_55/evidence/c6_54_published.html"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B1",
+      "field": "topics_id",
+      "old": 19,
+      "new": 18,
+      "reason": "Арифметическое вычисление с дробным переводным коэффициентом 5,557.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_1.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B5",
+      "field": "topics_id",
+      "old": 513,
+      "new": 515,
+      "reason": "Криволинейная фигура на клетках; площадь треугольника не описывает задачу.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B8",
+      "field": "topics_id",
+      "old": 528,
+      "new": 482,
+      "reason": "Сравниваются вписанный и описанный квадраты; длина окружности и площадь круга не спрашиваются.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B12",
+      "field": "exams_id",
+      "old": 131,
+      "new": 130,
+      "reason": "После восстановления условия получается прикладное тригонометрическое неравенство.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 71,
+      "new": 437,
+      "reason": "Требуется наименьший угол из неравенства для синуса, а не действия с корнями.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Объём цилиндра",
+      "reason": "Спрашивается объём цилиндра, не площадь его поверхности.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": 574,
+      "reason": "Задача о сечении пирамиды и её объёме; плоскости не заданы как перпендикулярные.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 444,
+      "new": "Системы смешанных показательных и алгебраических неравенств",
+      "reason": "Система содержит показательное неравенство с радикалом в показателе и неравенство с модулями; только алгебраическая тема не охватывает систему.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 637,
+      "new": "Суммы цифр и переносы в десятичной записи",
+      "reason": "Свойства сумм цифр при умножении/делении; делимость нацело не является предметом.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar54.pdf",
+        "reports/success_51_55/evidence/v54_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar52",
+  "source_url": "https://alexlarin.net/ege/2014/trvar52.html",
+  "pdf_sha256": "5c10b94563d1778294b9f38127e30c8b3a4d80682f12b5dd98f036b6275a76d1",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Да: $\\frac{1}{24},\\frac{1}{12},\\frac{1}{8},\\frac{1}{6}$.\nб) Да: $\\frac{1}{120},\\frac{1}{60},\\frac{1}{40},\\frac{1}{30},\\frac{1}{24}$.\nв) Да, при любом натуральном $k$: $\\frac{1}{k!},\\frac{2}{k!},\\ldots,\\frac{k}{k!}$; разность равна $\\frac{1}{k!}$.",
+      "reason": "Примеры а/б и формула в прямо опубликованы под C6 в HTML этого варианта.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar52.html",
+        "input/variants/ege_2014_trvar52/source/trvar52.html"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B1",
+      "field": "exams_id",
+      "old": 26,
+      "new": 22,
+      "reason": "Валютный пересчёт с округлением; процентов в условии нет.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_1.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B1",
+      "field": "topics_id",
+      "old": 32,
+      "new": 18,
+      "reason": "Стоимость указана дробным числом 3,70 рубля; это арифметическая задача с дробями.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_1.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 19,
+      "new": 141,
+      "reason": "Сравнение двух вариантов покупки пряжи и краски; проценты отсутствуют.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B5",
+      "field": "topics_id",
+      "old": 510,
+      "new": 518,
+      "reason": "Требуется периметр по подобию треугольников, площадь параллелограмма не спрашивается.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B6",
+      "field": "topics_id",
+      "old": 597,
+      "new": 682,
+      "reason": "Вложенные события срока службы; берётся разность вероятностей, независимость не используется.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B7",
+      "field": "topics_id",
+      "old": 68,
+      "new": "Дробно-рациональные уравнения",
+      "reason": "Явное дробно-рациональное уравнение; лист 68 о моделях реальных ситуаций и лист 434 о неравенствах не подходят.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B8",
+      "field": "topics_id",
+      "old": 505,
+      "new": "Углы правильных многоугольников",
+      "reason": "Требуется внутренний угол правильного десятиугольника, а не классификация выпуклых многоугольников.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B10",
+      "field": "topics_id",
+      "old": 584,
+      "new": 583,
+      "reason": "Вычисляется оставшийся объём куба с прямоугольными сквозными отверстиями.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Площадь сечения цилиндра плоскостью",
+      "reason": "Нужна площадь осепараллельного сечения, а не поверхность цилиндра.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 645,
+      "new": 583,
+      "reason": "Ищется доля объёма куба, а не построение сечения.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar52.pdf",
+        "reports/success_51_55/evidence/v52_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    }
+  ]
+}

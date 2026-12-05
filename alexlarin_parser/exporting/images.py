@@ -63,7 +63,7 @@ def _owner(rect, anchors, tasks, page_number, page_width):
             # Перенос разрешён лишь от явного вычисления к единственной
             # геометрической задаче внутри высоты рисунка.
             calculation = re.compile(r"значение выражения|корень уравнения|решите уравнение", re.I)
-            geometry = re.compile(r"окружност|касательн|треугольник|трапеци|многогранник|пирамид|призм", re.I)
+            geometry = re.compile(r"окружност|круг|касательн|треугольник|трапеци|многогранник|пирамид|призм", re.I)
             if calculation.search(conditions.get(owner["source_label"], "")):
                 candidates = [item for item in same_column
                               if owner["y"] < item["y"] < rect.y1

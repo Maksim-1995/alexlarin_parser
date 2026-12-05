@@ -1,0 +1,196 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar51",
+  "source_url": "https://alexlarin.net/ege/2014/trvar51.html",
+  "pdf_sha256": "3655da92abcf9b59e17391eee4ddc13324f0e3c7421bcec962d4829086e3576e",
+  "corrections": [
+    {
+      "source_label": "C1",
+      "field": "condition",
+      "old": "а) Решите уравнение $8\\sin x\\cos^3 x-2\\sin 2x-2\\cos^2 x+1=0$.\\nб) Найдите все корни этого уравнения, принадлежащие промежутку $\\left[-\\frac{3\\pi}{2};-2\\right]$.",
+      "new": "а) Решите уравнение $8\\sin x\\cos^3 x-2\\sin 2x-2\\cos^2 x+1=0$.\nб) Найдите все корни этого уравнения, принадлежащие промежутку $\\left[-\\frac{3\\pi}{2};-2\\right]$.",
+      "reason": "Буквальные текстовые разделители строк заменены переводами; LaTeX cases сохранён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C3",
+      "field": "condition",
+      "old": "Решите систему неравенств:\\n$\\begin{cases}\\frac{x+1}{x^2+x+1}-2\\le\\frac{4}{x-1}\\\\(x+2)\\sqrt{x^2+7x+6}\\ge 0\\end{cases}$",
+      "new": "Решите систему неравенств:\n$\\begin{cases}\\frac{x+1}{x^2+x+1}-2\\le\\frac{4}{x-1}\\\\(x+2)\\sqrt{x^2+7x+6}\\ge 0\\end{cases}$",
+      "reason": "Буквальные текстовые разделители строк заменены переводами; LaTeX cases сохранён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C4",
+      "field": "condition",
+      "old": "В треугольнике KLM угол L тупой, а сторона KM равна 6. Центр O окружности, проходящей через вершины K, M и точку пересечения высот треугольника KLM лежит на окружности, описанной около треугольника KLM.\\nа) Докажите, что угол KOM равен $120^\\circ$\\nб) Найдите радиус окружности, описанной около треугольника KLM",
+      "new": "В треугольнике KLM угол L тупой, а сторона KM равна 6. Центр O окружности, проходящей через вершины K, M и точку пересечения высот треугольника KLM лежит на окружности, описанной около треугольника KLM.\nа) Докажите, что угол KOM равен $120^\\circ$\nб) Найдите радиус окружности, описанной около треугольника KLM",
+      "reason": "Буквальные текстовые разделители строк заменены переводами; LaTeX cases сохранён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "condition",
+      "old": "В строку подряд написано 1000 чисел. Под каждым числом a первой строки напишем число, указывающее, сколько раз число a встречается в первой строке. Из полученной таким образом второй строки аналогично получаем третью: под каждым числом второй строки пишем, сколько раз оно встречается во второй строке. Затем из третьей строки так же получаем четвёртую, из четвёртой — пятую, и так далее.\\nа) Докажите, что некоторая строчка совпадает со следующей.\\nб) Докажите, что 11-я строка совпадает с 12-й.\\nв) Приведите пример такой первоначальной строчки, для которой 10-я строка не совпадает с 11-й.",
+      "new": "В строку подряд написано 1000 чисел. Под каждым числом a первой строки напишем число, указывающее, сколько раз число a встречается в первой строке. Из полученной таким образом второй строки аналогично получаем третью: под каждым числом второй строки пишем, сколько раз оно встречается во второй строке. Затем из третьей строки так же получаем четвёртую, из четвёртой — пятую, и так далее.\nа) Докажите, что некоторая строчка совпадает со следующей.\nб) Докажите, что 11-я строка совпадает с 12-й.\nв) Приведите пример такой первоначальной строчки, для которой 10-я строка не совпадает с 11-й.",
+      "reason": "Буквальные текстовые разделители строк заменены переводами; LaTeX cases сохранён.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C1",
+      "field": "answer",
+      "old": "а) $\\frac{\\pi}{4}+\\frac{\\pi n}{2}$, $x=(-1)^n\\frac{\\pi}{12}+\\frac{\\pi n}{2}$\\nб) $-\\frac{5\\pi}{4}$, $-\\frac{11\\pi}{12}$, $-\\frac{3\\pi}{4}$",
+      "new": "а) $\\frac{\\pi}{4}+\\frac{\\pi n}{2}$, $x=(-1)^n\\frac{\\pi}{12}+\\frac{\\pi n}{2}$\nб) $-\\frac{5\\pi}{4}$, $-\\frac{11\\pi}{12}$, $-\\frac{3\\pi}{4}$",
+      "reason": "Подпункты опубликованного PNG разделены реальным переводом строки.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar51.png",
+        "input/variants/ege_2014_trvar51/source/trvar51.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "C3",
+      "field": "answer",
+      "old": "$(-6;-1;(1;\\infty)$",
+      "new": "$\\{-6;-1\\}\\cup(1;\\infty)$",
+      "reason": "В PNG отдельно перечислены −6 и −1, затем интервал (1;∞); OCR добавил ошибочную открывающую скобку вместо перечисления.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar51.png",
+        "input/variants/ege_2014_trvar51/source/trvar51.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Да: суммы строк не убывают и ограничены миллионом; при совпадении соседних сумм совпадают и строки.\nб) Если в строке $m\\ge2$ число отличается от стоящего над ним, оно не меньше $2^{m-2}$. Для $m=12$ это больше 1000, поэтому 11-я и 12-я строки совпадают.\nв) Например: по одному числу 0 и 1, по два числа 2, по четыре числа 4, по восемь чисел 8, по шестнадцать чисел 16, по 32 числа 32, по 64 числа 64, по 128 чисел 128, по 256 чисел 256 и 488 чисел 488.",
+      "reason": "Перенесены выводы а/б и пример в из опубликованного решения в HTML самого варианта; условие совпадает полностью.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar51.html",
+        "input/variants/ege_2014_trvar51/source/trvar51.html"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B5",
+      "field": "topics_id",
+      "old": 513,
+      "new": 515,
+      "reason": "Фигура состоит из криволинейных частей на сетке; это применение площадей, а не только площадь треугольника.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B7",
+      "field": "topics_id",
+      "old": 68,
+      "new": "Дробно-рациональные уравнения",
+      "reason": "Явное дробно-рациональное уравнение; лист 68 о моделях реальных ситуаций и лист 434 о неравенствах не подходят.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B9",
+      "field": "topics_id",
+      "old": 111,
+      "new": 110,
+      "reason": "Ищется наименьшее значение функции на отрезке по графику производной.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 112,
+      "new": 453,
+      "reason": "Прикладное квадратное неравенство, а не неопределённый интеграл из листа 112.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": 593,
+      "reason": "Площадь ромбического сечения прямоугольного параллелепипеда; перпендикулярность плоскостей не является заданным предметом.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 47,
+      "new": 48,
+      "reason": "Для стабилизации используется индукционная оценка роста изменяющегося элемента; определение арифметической прогрессии не подходит.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 261,
+      "new": "Уравнения с параметром и единственность значения параметра",
+      "reason": "Исследуется единственность параметра для каждого корня смешанного алгебраического уравнения с синусом; обычная тема тригонометрических уравнений с параметром не охватывает критерий.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar51.pdf",
+        "reports/success_51_55/evidence/v51_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-05"
+    }
+  ]
+}
