@@ -1,0 +1,145 @@
+{
+ "version": 4,
+ "variant_key": "ege_2014_trvar56",
+ "source_url": "https://alexlarin.net/ege/2014/trvar56.html",
+ "pdf_sha256": "698b9fb36cf541b141065b6cf175c849837deea0064caf18bd864fbbde57e4c4",
+ "corrections": [
+  {
+   "source_label": "C6",
+   "field": "answer",
+   "old": "",
+   "new": "а) $181$;\nб) $3762$.",
+   "reason": "«Решу ЕГЭ» 505693 прямо указывает источник «А. Ларин: Тренировочный вариант № 56»; условие и оба пункта совпадают. Перенесены опубликованные a100=181 и a1983=3762; собственное решение не генерировалось.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_3.png",
+    "https://math-ege.sdamgia.ru/problem?id=505693",
+    "reports/success_56/evidence/sdamgia_505693.html"
+   ],
+   "method": "published-source-transcription"
+  },
+  {
+   "source_label": "C1",
+   "field": "exams_id",
+   "old": 200,
+   "new": 202,
+   "reason": "Опубликованное решение раскладывает уравнение на множители (1+2sin x)(2cos x-2sin x+1)=0; это не уравнение, сводимое к квадратному. Лист 202 «Тригонометрические уравнения, разложение на множители» точнее листа 200.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_3.png",
+    "https://math-ege.sdamgia.ru/problem?id=505688",
+    "reports/success_56/evidence/sdamgia_505688.html",
+    "data/exams.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "C1",
+   "field": "topics_id",
+   "old": 708,
+   "new": 274,
+   "reason": "После основного тригонометрического тождества уравнение решается разложением на множители; лист 708 «квадратные уравнения в явном виде» не соответствует методу. Лист 274 — «Уравнения, решаемые с помощью разложения на множители».",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_3.png",
+    "https://math-ege.sdamgia.ru/problem?id=505688",
+    "reports/success_56/evidence/sdamgia_505688.html",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "B8",
+   "field": "exams_id",
+   "old": 175,
+   "new": 250,
+   "reason": "Ищется число вершин правильного многоугольника по его внутреннему углу; это не центральные и не вписанные углы. Лист 250 «Разные задачи о многоугольниках» соответствует смыслу.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_2.png",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "B8",
+   "field": "topics_id",
+   "old": 528,
+   "new": "Углы правильных многоугольников",
+   "reason": "Лист 528 «Длина окружности и площадь круга» не относится к внутреннему углу многоугольника. В дереве нет отдельного листа об углах правильного многоугольника; название уже использовано в одобренной коррекции №52.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_2.png",
+    "harness/corrections/ege_2014_trvar52.json",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "B10",
+   "field": "topics_id",
+   "old": 657,
+   "new": "Угол между прямыми в пространстве",
+   "reason": "Требуется угол MLK между отрезками LM и LK; плоскости в условии не участвуют, поэтому лист 657 «Угол между плоскостями» неверен. Подходящего числового листа об угле между произвольными пространственными прямыми нет; название уже использовано в коррекции №42.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_2.png",
+    "harness/corrections/ege_2014_trvar42.json",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "C5",
+   "field": "topics_id",
+   "old": 261,
+   "new": "Уравнения с параметром и условия на корни",
+   "reason": "Уравнение алгебраическое (радикал и логарифмы по параметру), тригонометрии нет; лист 261 «Тригонометрические уравнения с параметрами» ошибочен. В дереве нет числового листа об уравнениях с параметром, поэтому новая тема описывает условие на два корня.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_3.png",
+    "https://math-ege.sdamgia.ru/problem?id=505692",
+    "reports/success_56/evidence/sdamgia_505692.html",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "C3",
+   "field": "topics_id",
+   "old": 432,
+   "new": "Системы смешанных показательных и логарифмических неравенств",
+   "reason": "Система содержит логарифмическое неравенство и показательное неравенство с заменой; лист 432 «системы сложных логарифмических неравенств» охватывает только часть. Смешанная тема уже использована в одобренной коррекции №54.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_3.png",
+    "https://math-ege.sdamgia.ru/problem?id=505690",
+    "reports/success_56/evidence/sdamgia_505690.html",
+    "harness/corrections/ege_2014_trvar54.json",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  },
+  {
+   "source_label": "B12",
+   "field": "topics_id",
+   "old": 476,
+   "new": 437,
+   "reason": "После подстановки L/u=200 получается тригонометрическое неравенство ctg(alpha)<=1; лист 476 «неравенства в текстовых задачах» слишком общий. Лист 437 «простейшие тригонометрические неравенства» точнее и уже применён в коррекции №54.",
+   "evidence": [
+    "input/variants/ege_2014_trvar56/source/trvar56.pdf",
+    "reports/success_56/evidence/v56_page_2.png",
+    "harness/corrections/ege_2014_trvar54.json",
+    "data/exams.csv",
+    "data/topics.csv"
+   ],
+   "method": "manual-source-and-full-catalogue-review, 2026-12-07"
+  }
+ ]
+}

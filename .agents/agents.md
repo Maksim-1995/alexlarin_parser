@@ -1848,7 +1848,46 @@ classification_review.json. Категории не исправлялись а�
   reports/20261205T181957Z_b5ce8146/manifest.json. Доказательства:
   reports/success_51_55/summary.md, *_review.json, preview/, artifact_check.json,
   preservation.json, classification_refresh.json, repeat_check.json, full_tests.log.
-  Карточка harness/task-051-055.md; №56 и далее не запускались.
+  Карточка harness/task-051-055.md; работы по №56 описаны ниже.
+
+### Вариант №56 — SUCCESS после сверки, 07.12.2026
+
+- `ege_2014_trvar56` доведён до SUCCESS: 21/21 ответ, 4 рисунка,
+  `warnings` и `missing_answers` пусты. Финальный манифест:
+  `reports/20261207T165823Z_f1026ba6/manifest.json`.
+- Сверены три страницы PDF, HTML-таблица B1–B15, PNG ответов C1–C5 и
+  рисунки. Условия совпали с кэшем. C6 в PNG отсутствует: опубликованные
+  `a_100=181` и `a_1983=3762` перенесены из «Решу ЕГЭ» 505693, где
+  источник указан как «А. Ларин: Тренировочный вариант № 56». Собственное
+  решение не генерировалось; копия страницы, URL и SHA-256 сохранены.
+- 9 коррекций v4 в `harness/corrections/ege_2014_trvar56.json`: 1 answer
+  (C6) и 8 полей категорий. Исправлены C1 (разложение на множители,
+  E202/T274), B8 (E250 и «Углы правильных многоугольников»), B10
+  («Угол между прямыми в пространстве»), C5 («Уравнения с параметром и
+  условия на корни»), C3 (смешанная показательно-логарифмическая
+  система) и B12 (лист 437 вместо 476). Числовые ID — допустимые листья.
+- Первая локальная сборка FAILED до выдачи: identity существующего
+  classification.json не совпала с текущим `.env`
+  (`gemini-3.5-flash-lite` вместо `gemini-3.5-flash`). `.env` не менялся;
+  для чтения кэша задан `GEMINI_CLASSIFICATION_MODEL='gemini-3.5-flash'`
+  в командной строке. Локальный кэш не переписывался, новых запросов 0.
+- Вторая сборка `20261207T160604Z_65081068` — NEEDS_REVIEW без
+  `content_review.json`; после сверки записано одобрение ровно на
+  fingerprint `2c9d3d908e079e2d5992b7fb3ff6bf3a6aadd1026ff07c4ddcc36aa1e2cc849b`.
+  Финальная сборка SUCCESS; повтор совпал по значениям Excel и байтам
+  рисунков.
+- 6037 защищённых файлов неизменны по SHA-256: `.env`, source/OCR/cache
+  №56, код, data, tests, чужие output/ZIP и исторические отчёты.
+  Перегенерирован только `debug/source_inspection.json` (отладочный
+  отчёт, не исходник и не модельный ответ). Неожиданных изменений нет.
+- Проверки: 892 passed, 11 subtests passed; 21 карточка Firefox/MathJax,
+  120 math-блоков, `merror=0`, C6 отрисован; Excel/ZIP/CRC — замечаний 0;
+  compileall и git diff --check пройдены. Коммит/push не выполнялись.
+- Доказательства: `reports/success_56/summary.md`, `summary.json`,
+  `ege_2014_trvar56_review.json`, `published_sources.json`, `evidence/`,
+  `preview/`, `artifact_check.json`, `preservation.json`,
+  `repeat_check.json`, `full_tests.log`; карточка `harness/task-056.md`.
+  Исторический прогон `20261203T114558Z_bb4bbbcb` сохранён.
 
 ### Рекомендуемый следующий этап, если пользователь поручит исправление качества
 

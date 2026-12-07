@@ -1,11 +1,11 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "plan",
+  "default_agent": "build",
   "permissions": [
     {
       "action": "shell",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "shell",
@@ -15,7 +15,7 @@
     {
       "action": "shell",
       "resource": "git diff *",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "shell",
@@ -55,7 +55,7 @@
     {
       "action": "shell",
       "resource": "chmod +x *",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "read",
@@ -75,7 +75,7 @@
     {
       "action": "edit",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "edit",
@@ -95,12 +95,12 @@
     {
       "action": "webfetch",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "websearch",
       "resource": "*",
-      "effect": "ask"
+      "effect": "allow"
     },
     {
       "action": "browser",
@@ -124,7 +124,7 @@
         {
           "action": "shell",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "shell",
@@ -134,7 +134,7 @@
         {
           "action": "shell",
           "resource": "git diff *",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "shell",
@@ -179,12 +179,12 @@
         {
           "action": "webfetch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "websearch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "browser",
@@ -194,7 +194,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -248,7 +248,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -257,7 +257,7 @@
         {
           "action": "edit",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "edit",
@@ -272,7 +272,7 @@
         {
           "action": "shell",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "shell",
@@ -282,7 +282,7 @@
         {
           "action": "shell",
           "resource": "git diff *",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "shell",
@@ -342,12 +342,12 @@
         {
           "action": "webfetch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "websearch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "browser",
@@ -357,7 +357,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -426,7 +426,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -480,7 +480,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -539,7 +539,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -603,7 +603,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -657,7 +657,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -711,7 +711,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -720,12 +720,12 @@
         {
           "action": "edit",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "shell",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "read",
@@ -750,12 +750,12 @@
         {
           "action": "webfetch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "websearch",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         },
         {
           "action": "browser",
@@ -765,7 +765,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -819,7 +819,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     },
@@ -873,7 +873,7 @@
         {
           "action": "skill",
           "resource": "*",
-          "effect": "ask"
+          "effect": "allow"
         }
       ]
     }

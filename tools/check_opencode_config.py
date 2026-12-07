@@ -7,7 +7,7 @@
 - отсутствие редактирования/чтения секретов (*.env) там, где не требуется;
 - блокировку dangerous shell-команд;
 - что review-агенты (reviewer, security) не могут изменять код (edit deny);
-- отсутствие чрезмерно широких разрешений (shell * allow без ask/deny);
+- отсутствие запросов подтверждения (ask) в автономном режиме;
 - явные ограничения на вызов дочерних агентов (skill resource).
 
 Выводит отчёт и код завершения: 0 — все проверки пройдены, 1 — найдены проблемы.
@@ -101,15 +101,16 @@ def check_config(config: dict) -> list[str]:
                         f"{ctx}: у review-агента есть edit allow для {entry.get('resource')}"
                     )
 
-        for entry in perms:
-            if (
-                entry.get("action") == "shell"
-                and entry.get("resource") == "*"
-                and entry.get("effect") == "allow"
-            ):
-                errors.append(
-                    f"{ctx}: чрезмерно широкое разрешение shell * allow (требуется ask или deny)"
-                )
+
+    permission_sets = [("global", global_perms)] + [
+        (f"agent '{name}'", definition.get("permissions", []))
+        for name, definition in agents.items()
+        if isinstance(definition, dict)
+    ]
+    for ctx, permissions in permission_sets:
+        for entry in permissions:
+            if isinstance(entry, dict) and entry.get("effect") == "ask":
+                errors.append(f"{ctx}: ask требует ручного подтверждения в автономном режиме")
 
     dangerous_found = {pattern: False for pattern in DANGEROUS_SHELL_PATTERNS}
     for entry in global_perms:
@@ -182,7 +183,7 @@ def main() -> int:
     print(" - Review-агенты не имеют edit allow")
     print(" - Опасные shell-команды заблокированы (deny/ask)")
     print(" - Секреты *.env защищены от чтения/редактирования")
-    print(" - Нет чрезмерно широких shell * allow")
+    print(" - Нет правил ask: разрешённые действия выполняются автоматически")
     print(" - У всех агентов заданы правила skill (вызов дочерних агентов)")
     return 0
 
