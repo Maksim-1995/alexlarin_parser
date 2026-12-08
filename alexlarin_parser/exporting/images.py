@@ -1,10 +1,54 @@
 """Рисунки одного варианта: принадлежность, геометрия PDF и bitmap-маски."""
 
 import math
+import json
 from pathlib import Path
 import re
 
 import pymupdf
+
+from ..io import file_sha256
+
+
+def load_image_exclusions(context, pdf_path):
+    """Прочитать визуально проверенные исключения для точного исходного PDF.
+
+    Исключается XObject целиком во всех размещениях: только фон/декор,
+    который проверен на всех страницах. Происхождение остаётся в debug.
+    """
+    base = getattr(context, "base_dir", None)
+    if base is None:
+        return None
+    path = Path(base) / "harness/image_exclusions" / f"{context.variant_key}.json"
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, UnicodeError) as error:
+        raise ValueError("Исключения рисунков: нужен UTF-8 JSON") from error
+    if (not isinstance(data, dict)
+            or set(data) != {"version", "variant_key", "source_url", "pdf_sha256", "exclusions"}
+            or type(data["version"]) is not int or data["version"] != 1
+            or data["variant_key"] != context.variant_key
+            or data["source_url"] != context.source_url
+            or data["pdf_sha256"] != file_sha256(pdf_path)):
+        raise ValueError("Исключения рисунков: схема или исходный PDF не совпадают")
+    records = data["exclusions"]
+    if not isinstance(records, list) or not records:
+        raise ValueError("Исключения рисунков: нужен непустой список")
+    with pymupdf.open(pdf_path) as document:
+        image_xrefs = {item[0] for page in document for item in page.get_images(full=True)}
+    seen = set()
+    for record in records:
+        if (not isinstance(record, dict) or set(record) != {"xref", "reason", "evidence"}
+                or type(record["xref"]) is not int or record["xref"] not in image_xrefs
+                or record["xref"] in seen
+                or not isinstance(record["reason"], str) or not record["reason"].strip()
+                or not isinstance(record["evidence"], list) or not record["evidence"]
+                or any(not isinstance(item, str) or not item.strip() for item in record["evidence"])):
+            raise ValueError("Исключения рисунков: неверная запись или неизвестный/повторный xref")
+        seen.add(record["xref"])
+    return {"path": str(path), "sha256": file_sha256(path), "records": records}
 
 
 def _column_starts(anchors, page_width):
@@ -185,7 +229,7 @@ def _render_image_placement(document, xref, soft_mask, width, height, matrix):
         return {"ext": "png", "image": rendered.tobytes("png")}
 
 
-def extract_variant_images(pdf_path, tasks, images_dir, *, positions=None):
+def extract_variant_images(pdf_path, tasks, images_dir, *, positions=None, excluded_xrefs=()):
     """Сохранить рисунки с явной привязкой к source_label данного варианта."""
     images_dir = Path(images_dir)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -207,6 +251,8 @@ def extract_variant_images(pdf_path, tasks, images_dir, *, positions=None):
             # get_image_rects уже перечисляет все его реальные размещения.
             for item in {item[0]: item for item in page.get_images(full=True)}.values():
                 xref, soft_mask, width, height = item[:4]
+                if xref in excluded_xrefs:
+                    continue
                 for source_rect, source_matrix in page.get_image_rects(xref, transform=True):
                     rect = source_rect * page.rotation_matrix
                     if rect.width < 12 or rect.height < 12:

@@ -220,6 +220,8 @@ def _apply_content_review(context, sources, tasks, result, state):
     }
     if state.get("corrections"):
         review_identity["corrections_sha256"] = state["corrections"]["sha256"]
+    if result.get("image_exclusions_sha256"):
+        review_identity["image_exclusions_sha256"] = result["image_exclusions_sha256"]
     state["review_fingerprint"] = fingerprint(review_identity)
     review = read_json(context.debug_dir / "content_review.json")
     matching = isinstance(review, dict) and review.get("fingerprint") == state["review_fingerprint"]

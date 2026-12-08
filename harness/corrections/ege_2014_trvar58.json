@@ -1,0 +1,114 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar58",
+  "source_url": "https://alexlarin.net/ege/2014/trvar58.html",
+  "pdf_sha256": "4bab15cedc41f5b32d2b26a6f642fda526106f635bfe8f815ccbea388481ad6e",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "$2010$.",
+      "reason": "Опубликованное решение HTML самого варианта устанавливает k≥2010 и приводит последовательность для k=2010.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar58.html",
+        "input/variants/ege_2014_trvar58/source/trvar58.html",
+        "reports/success_57_60/evidence/v58_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B8",
+      "field": "topics_id",
+      "old": 163,
+      "new": "Радиус вписанной окружности треугольника",
+      "reason": "Искомый объект — радиус вписанной окружности. Лист о свойствах равнобедренного треугольника слишком общий; точного числового листа радиуса нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B11",
+      "field": "topics_id",
+      "old": 120,
+      "new": "Степени с иррациональными показателями",
+      "reason": "Показатели √2 и 8√2 иррациональны; лист 120 описывает натуральные, а 82 — дробные показатели. Точного числового листа для иррациональных показателей нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C1",
+      "field": "exams_id",
+      "old": 202,
+      "new": 205,
+      "reason": "Произведение тригонометрического выражения на радикал требует учитывать область определения; специализированный лист о тригонометрии и иррациональностях точнее.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "exams_id",
+      "old": 237,
+      "new": 234,
+      "reason": "Система содержит радикалы и вложенные логарифмы; имеется специальный лист «Логарифмы и иррациональности».",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 444,
+      "new": "Системы смешанных иррациональных и логарифмических неравенств",
+      "reason": "Иррациональная дробь и вложенный логарифм с модулями требуют смешанной темы; точного листа для обеих частей нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C5",
+      "field": "exams_id",
+      "old": 251,
+      "new": 257,
+      "reason": "Два корня противоположны; чётность tg²x и сравнение уравнений для x и −x дают основное ограничение. Специализированный лист об использовании симметрий точнее общего.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C6",
+      "field": "exams_id",
+      "old": 265,
+      "new": 267,
+      "reason": "Исследуется существование бесконечной возрастающей последовательности с ограничением соседних разностей; соответствует разделу последовательностей.",
+      "evidence": [
+        "input/variants/ege_2014_trvar58/source/trvar58.pdf",
+        "reports/success_57_60/evidence/v58_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar60",
+  "source_url": "https://alexlarin.net/ege/2014/trvar60.html",
+  "pdf_sha256": "50a73985e360c783fbae3aa20fbdd736b674ad5f08004f1a0b324f07a32d037a",
+  "corrections": [
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "Деталью некоторого прибора является квадратная рамка с намотанным на нее проводом, через который пропущен постоянный ток. Рамка помещена в однородное магнитное поле так, что она может вращаться. Момент силы Ампера, стремящейся повернуть рамку, (в $Н\\cdot м$) определяется формулой $M=NIBl^2\\sin\\alpha$, где $I=2A$ — сила тока в рамке, $B=3\\cdot10^{-3}$ Тл — значение индукции магнитного поля, $l=0,5$ м — размер рамки, $N=1000$ — число витков провода в рамке, $\\alpha$ — острый угол между перпендикуляром к рамке и вектором индукции. При каком",
+      "new": "Деталью некоторого прибора является квадратная рамка с намотанным на нее проводом, через который пропущен постоянный ток. Рамка помещена в однородное магнитное поле так, что она может вращаться. Момент силы Ампера, стремящейся повернуть рамку, (в $Н\\cdot м$) определяется формулой $M=NIBl^2\\sin\\alpha$, где $I=2A$ — сила тока в рамке, $B=3\\cdot10^{-3}$ Тл — значение индукции магнитного поля, $l=0,5$ м — размер рамки, $N=1000$ — число витков провода в рамке, $\\alpha$ — острый угол между перпендикуляром к рамке и вектором индукции. При каком наименьшем значении угла $\\alpha$ (в градусах) рамка может начать вращаться, если для этого нужно, чтобы раскручивающий момент $M$ был не меньше $0{,}75$ Н$\\cdot$м?",
+      "reason": "Восстановлено продолжение B12 вверху страницы 3 PDF; исходная страница 2 заканчивается словами «При каком».",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_2.png",
+        "reports/success_57_60/evidence/v60_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "1. $14$;\n2. $6561$;\n3. Нет;\n4. Да.",
+      "reason": "В локальном HTML утрачены формулы пунктов 1/2; совпадающая публикация «Решу ЕГЭ» 505717 указывает вариант №60 и все четыре пункта. Перенесены опубликованные ответы 14,6561,нет,да; собственное решение не генерировалось.",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_3.png",
+        "https://math-ege.sdamgia.ru/problem?id=505717",
+        "reports/success_57_60/evidence/sdamgia_505717.html",
+        "https://alexlarin.net/ege/2014/trvar60.html",
+        "input/variants/ege_2014_trvar60/source/trvar60.html",
+        "reports/success_57_60/evidence/v60_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B8",
+      "field": "topics_id",
+      "old": 103,
+      "new": "Равнобедренная трапеция, вписанная в окружность",
+      "reason": "По основаниям и радиусу описанной окружности определяется высота трапеции; производных в условии нет. Точного листа о такой конфигурации нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B10",
+      "field": "topics_id",
+      "old": 157,
+      "new": "Объёмы составных многогранников",
+      "reason": "Вычисляется объём многогранника середин рёбер тетраэдра; измерение углов угольником не относится к условию. Точного числового листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 257,
+      "new": 437,
+      "reason": "Требуется минимальный острый угол из неравенства M≥0,75, не решение уравнения без ограничений.",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 451,
+      "new": "Системы смешанных логарифмических неравенств и неравенств с модулем",
+      "reason": "Одна часть системы с модулями, другая логарифмическая с радикалом; одного листа о модулях недостаточно. Подходящего смешанного числового листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar60/source/trvar60.pdf",
+        "reports/success_57_60/evidence/v60_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    }
+  ]
+}

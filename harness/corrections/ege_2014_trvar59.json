@@ -1,0 +1,194 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar59",
+  "source_url": "https://alexlarin.net/ege/2014/trvar59.html",
+  "pdf_sha256": "0cc0cf153df608c7c5d67173eb916e0f252ab3328016ee51aca0eb3372e90774",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Доказано;\nб) Доказано;\nв) Доказано.",
+      "reason": "В HTML самого варианта опубликованы доказательства всех трёх требуемых равенств сумм цифр. Ответ отражает факт доказательства, solution остаётся пустым.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar59.html",
+        "input/variants/ege_2014_trvar59/source/trvar59.html",
+        "reports/success_57_60/evidence/v59_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "C3",
+      "field": "answer",
+      "old": "$\\left(0;\\frac{1}{8\\sqrt{2}}\\right]\\cup\\left(\\frac{1}{4};\\frac{1}{\\sqrt{2}}\\right)\\cup[1,1+\\sqrt{2})\\cup[1+\\sqrt{3};+\\infty)$",
+      "new": "$\\left(0;\\frac{1}{\\sqrt[8]{2}}\\right]\\cup\\left(\\frac{1}{4};\\frac{1}{\\sqrt{2}}\\right)\\cup[1;1+\\sqrt{2}]\\cup[1+\\sqrt{3};+\\infty)$",
+      "reason": "В PNG первый знаменатель — корень восьмой степени из 2, а не 8√2; третий интервал закрыт справа. Перенос по увеличенному оригиналу.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar59.png",
+        "input/variants/ege_2014_trvar59/source/trvar59.png",
+        "reports/success_57_60/evidence/v59_answers_zoom.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B1",
+      "field": "exams_id",
+      "old": 24,
+      "new": 23,
+      "reason": "Сколько шкафов можно полностью заполнить — округление с недостатком, не с избытком.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_1.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B2",
+      "field": "topics_id",
+      "old": 8,
+      "new": 191,
+      "reason": "Вычисление сдачи включает умножение и вычитание, не только сложение десятичных дробей.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_1.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B10",
+      "field": "exams_id",
+      "old": 182,
+      "new": 187,
+      "reason": "Искомый многогранник ABCD₁ — треугольная пирамида, параллелепипед задаёт исходные размеры.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_2.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B10",
+      "field": "topics_id",
+      "old": 583,
+      "new": 574,
+      "reason": "Вычисляется объём тетраэдра, а не объём всего параллелепипеда.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 257,
+      "new": 437,
+      "reason": "Требование не превышать ЭДС задаёт cos α≤1/2, то есть простейшее тригонометрическое неравенство, не уравнение.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B15",
+      "field": "exams_id",
+      "old": 160,
+      "new": 88,
+      "reason": "Исследуется заданная функция с произведением (4x−6)cos x, не готовый график производной.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": "Площадь сечения пирамиды",
+      "reason": "Требуется площадь сечения пирамиды; лист 571 посвящён перпендикулярности плоскостей. Раздел 658 «Площади сечений» — родитель, числового конечного листа для этого вопроса нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "exams_id",
+      "old": 237,
+      "new": 233,
+      "reason": "Система сочетает показательное и логарифмическое неравенства, имеется специальный лист смешанного типа.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 432,
+      "new": "Системы смешанных показательных и логарифмических неравенств",
+      "reason": "Первое неравенство показательное, второе логарифмическое; чисто логарифмический лист не соответствует.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C4",
+      "field": "exams_id",
+      "old": 245,
+      "new": 246,
+      "reason": "Окружность касается сторон AB и BC и имеет центр на AC, но не проходит через вершины и не является вписанной во весь треугольник; соответствует листу «Окружности и треугольники, разные задачи».",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C4",
+      "field": "topics_id",
+      "old": 666,
+      "new": 668,
+      "reason": "Геометрическая конфигурация с касаниями и доказательством прямого угла; среднее геометрическое не основной объект.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 270,
+      "new": "Тригонометрические неравенства с параметром",
+      "reason": "Нужно определить параметр, при котором неравенство верно на всём отрезке; лист о преобразовании произведения в сумму не описывает задачу. Специального числового листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar59/source/trvar59.pdf",
+        "reports/success_57_60/evidence/v59_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    }
+  ]
+}

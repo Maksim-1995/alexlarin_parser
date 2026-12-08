@@ -1,0 +1,153 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar57",
+  "source_url": "https://alexlarin.net/ege/2014/trvar57.html",
+  "pdf_sha256": "67e2ecdd750029da3be5f0deb65501e06f540c4acd56dcc4ffbd8858a3a5eaf5",
+  "corrections": [
+    {
+      "source_label": "B11",
+      "field": "condition",
+      "old": "Снегурочке захотелось узнать сколько подарков лежат в мешке Деда Мороза. Дедушка предложил ей найти значение выражения: $\\left(5^{\\log_5 7}\\right)^{\\log_3 3}$ полученный ответ укажет на количество подарков.",
+      "new": "Снегурочке захотелось узнать сколько подарков лежат в мешке Деда Мороза. Дедушка предложил ей найти значение выражения: $\\left(5^{\\log_3 7}\\right)^{\\log_5 3}$ полученный ответ укажет на количество подарков.",
+      "reason": "На изображении PDF внутренний логарифм имеет основание 3, внешний — 5. OCR перепутал основания; сверено при увеличении.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_B11_zoom.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Нет;\nб) Нет.",
+      "reason": "Опубликованные контрпримеры обоих пунктов находятся в HTML самого варианта: 12,17,20 и 2,23,24 для а), семейство при k=N−2 для б). Собственное решение не генерировалось.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_4.png",
+        "https://alexlarin.net/ege/2014/trvar57.html",
+        "input/variants/ege_2014_trvar57/source/trvar57.html",
+        "reports/success_57_60/evidence/v57_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B4",
+      "field": "exams_id",
+      "old": 22,
+      "new": 92,
+      "reason": "Нужно выбрать самый дешёвый тариф по таблице, а не только выполнить арифметические вычисления.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 19,
+      "new": 141,
+      "reason": "Оптимальный выбор по нескольким тарифам и повышающим коэффициентам; лист о натуральных числах не описывает задачу.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B5",
+      "field": "topics_id",
+      "old": 505,
+      "new": "Размещение фигур на квадратной решётке",
+      "reason": "Задача на максимальное число флажков на листе; выпуклость многоугольников не является предметом вопроса, подходящего листа об упаковке нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B10",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Объём цилиндра",
+      "reason": "Сравниваются вместимости цилиндрических банок; площади поверхности не участвуют. Числового листа объёма цилиндра нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 53,
+      "new": "Объём шара",
+      "reason": "По массам и радиусам снежных шаров требуется суммарная высота. Основной объект — объём шара, отдельного числового листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 432,
+      "new": "Системы смешанных показательных и логарифмических неравенств",
+      "reason": "Первое неравенство показательное, второе логарифмическое; чисто логарифмическая система не охватывает условие.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 266,
+      "new": "Алгебраические неравенства с параметром при ограничениях на переменные",
+      "reason": "Полиномиальное неравенство при хотя бы одном a из отрезка; тригонометрии нет, подходящего листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C6",
+      "field": "exams_id",
+      "old": 265,
+      "new": 268,
+      "reason": "Сюжетная задача о перекрашивании палочек и возможности сложить многоугольник; не задача на делимость.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_4.png",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 637,
+      "new": 183,
+      "reason": "Основное ограничение — неравенство многоугольника/треугольника; опубликованные контрпримеры сравнивают наибольшую длину с суммой остальных.",
+      "evidence": [
+        "input/variants/ege_2014_trvar57/source/trvar57.pdf",
+        "reports/success_57_60/evidence/v57_page_4.png",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-08"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "variant_key": "ege_2014_trvar57",
+  "source_url": "https://alexlarin.net/ege/2014/trvar57.html",
+  "pdf_sha256": "67e2ecdd750029da3be5f0deb65501e06f540c4acd56dcc4ffbd8858a3a5eaf5",
+  "exclusions": [
+    {
+      "xref": 317,
+      "reason": "Новогодний фон",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 15,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 16,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 17,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 18,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 19,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    },
+    {
+      "xref": 23,
+      "reason": "Декоративный свиток с поздравлением; не рисунок математической задачи",
+      "evidence": [
+        "reports/success_57_60/evidence/v57_page_1.png",
+        "reports/success_57_60/evidence/v57_page_2.png",
+        "reports/success_57_60/evidence/v57_page_3.png",
+        "reports/success_57_60/evidence/v57_page_4.png"
+      ]
+    }
+  ]
+}

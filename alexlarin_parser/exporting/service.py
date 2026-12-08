@@ -16,7 +16,7 @@ from ..formatting.html import add_subtask_breaks
 from .metadata import ABOUT_FIELDS, prepare_about_metadata
 from .archive import create_zip
 from .workbook import write_excel
-from .images import extract_variant_images
+from .images import extract_variant_images, load_image_exclusions
 
 
 TASK_FIELDS = (
@@ -232,6 +232,7 @@ def export_variant(context, tasks, metadata, *, pdf_path, positions=None):
         "code": context.code,
     })
     prepared = [dict(task) for task in tasks]
+    exclusions = load_image_exclusions(context, pdf_path)
     warnings = []
     output, archive = Path(context.output_dir), Path(context.archive_path)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -241,7 +242,10 @@ def export_variant(context, tasks, metadata, *, pdf_path, positions=None):
         stage_root = Path(temporary)
         directory = stage_root / "result"
         directory.mkdir()
-        image_map, image_warnings, manifest = extract_variant_images(pdf_path, prepared, directory, positions=positions)
+        image_options = {"positions": positions}
+        if exclusions:
+            image_options["excluded_xrefs"] = {record["xref"] for record in exclusions["records"]}
+        image_map, image_warnings, manifest = extract_variant_images(pdf_path, prepared, directory, **image_options)
         warnings.extend(image_warnings)
         for task in prepared:
             task["image_name"] = "\n".join(image_map[task["source_label"]])
@@ -283,6 +287,8 @@ def export_variant(context, tasks, metadata, *, pdf_path, positions=None):
                          "page_numbers": task.get("page_numbers", []), "image_name": task["image_name"]}
                         for task in prepared]}
     target = Path(context.debug_dir) / "export_verification.json"
+    if exclusions:
+        report["image_exclusions"] = exclusions
     pending = target.with_suffix(".json.tmp")
     try:
         pending.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -291,4 +297,5 @@ def export_variant(context, tasks, metadata, *, pdf_path, positions=None):
         pending.unlink(missing_ok=True)
     return {"excel_path": output / "tasks.xlsx", "archive_path": archive,
             "image_files": [output / name for name in names], "image_count": len(names),
-            "warnings": warnings, "verification_path": target}
+            "warnings": warnings, "verification_path": target,
+            **({"image_exclusions_sha256": exclusions["sha256"]} if exclusions else {})}

@@ -1,6 +1,8 @@
 """Изоляция выдачи, старый контракт 542 и сохранность прежних результатов."""
 
 from pathlib import Path
+import json
+import hashlib
 from types import SimpleNamespace
 from zipfile import ZipFile
 
@@ -30,6 +32,58 @@ def picture(color):
         page = document.new_page(width=60, height=50)
         page.draw_rect((5, 5, 50, 40), color=color, fill=color)
         return page.get_pixmap().tobytes("png")
+
+
+def test_reviewed_image_exclusions_preserve_other_figures(tmp_path, source):
+    pdf, positions = source
+    ctx = context(tmp_path, 57)
+    ctx.base_dir = tmp_path
+    with pymupdf.open(pdf) as document:
+        excluded = document[0].get_images(full=True)[0][0]
+    review = {
+        "version": 1, "variant_key": ctx.variant_key, "source_url": ctx.source_url,
+        "pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(),
+        "exclusions": [{"xref": excluded, "reason": "Декоративная вставка",
+                        "evidence": ["review/page_1.png"]}],
+    }
+    path = tmp_path / "harness/image_exclusions" / f"{ctx.variant_key}.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(review))
+    result = export_variant(ctx, tasks("A"), {}, pdf_path=pdf, positions=positions)
+    assert result["image_count"] == 1
+    assert not (ctx.output_dir / f"image_{excluded}.png").exists()
+    with ZipFile(ctx.archive_path) as archive:
+        assert len(archive.namelist()) == 2
+    report = json.loads(result["verification_path"].read_text())
+    assert report["image_exclusions"]["records"] == review["exclusions"]
+    assert result["image_exclusions_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    previous = snapshot(ctx)
+    review["pdf_sha256"] = "0" * 64
+    path.write_text(json.dumps(review))
+    with pytest.raises(ValueError, match="Исключения рисунков"):
+        export_variant(ctx, tasks("A"), {}, pdf_path=pdf, positions=positions)
+    assert snapshot(ctx) == previous
+
+
+@pytest.mark.parametrize("record", [
+    {"xref": 999999, "reason": "фон", "evidence": ["page.png"]},
+    {"xref": True, "reason": "фон", "evidence": ["page.png"]},
+    {"xref": 1, "reason": "", "evidence": ["page.png"]},
+    {"xref": 1, "reason": "фон", "evidence": []},
+])
+def test_image_exclusions_reject_invalid_records(tmp_path, source, record):
+    pdf, positions = source
+    ctx = context(tmp_path, 57)
+    ctx.base_dir = tmp_path
+    path = tmp_path / "harness/image_exclusions" / f"{ctx.variant_key}.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({
+        "version": 1, "variant_key": ctx.variant_key, "source_url": ctx.source_url,
+        "pdf_sha256": hashlib.sha256(pdf.read_bytes()).hexdigest(), "exclusions": [record],
+    }))
+    with pytest.raises(ValueError, match="Исключения рисунков"):
+        export_variant(ctx, tasks("A"), {}, pdf_path=pdf, positions=positions)
+    assert not ctx.archive_path.exists()
 
 
 @pytest.fixture

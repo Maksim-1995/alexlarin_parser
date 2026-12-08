@@ -640,6 +640,33 @@ def test_correction_provenance_change_invalidates_content_review_without_paid_ca
     assert repeated["ocr_calls"] == repeated["classification_calls"] == 0
 
 
+def test_image_exclusion_evidence_change_invalidates_review(project):
+    base, contexts, _ = project
+    ctx = contexts[0]
+    run_batch(base, [ctx], client=FakeClient())
+    with pymupdf.open(ctx.pdf_path) as document:
+        xref = document[0].get_images(full=True)[0][0]
+    path = base / "harness/image_exclusions" / f"{ctx.variant_key}.json"
+    path.parent.mkdir(parents=True)
+    exclusions = {
+        "version": 1, "variant_key": ctx.variant_key, "source_url": ctx.source_url,
+        "pdf_sha256": file_sha256(ctx.pdf_path),
+        "exclusions": [{"xref": xref, "reason": "Декор", "evidence": ["page.png"]}],
+    }
+    path.write_text(json.dumps(exclusions))
+    reviewed = run_batch(base, [ctx], client=forbid_model(FakeClient()))["variants"][0]
+    (ctx.debug_dir / "content_review.json").write_text(json.dumps({
+        "fingerprint": reviewed["review_fingerprint"], "approved": True, "findings": [],
+    }))
+    exclusions["exclusions"][0]["evidence"].append("additional_page.png")
+    path.write_text(json.dumps(exclusions))
+    report = run_batch(base, [ctx], client=forbid_model(FakeClient()))
+    state = report["variants"][0]
+    assert state["review_fingerprint"] != reviewed["review_fingerprint"]
+    assert state["content_reviewed"] is False
+    assert report["ocr_calls"] == report["classification_calls"] == 0
+
+
 def test_condition_corrections_preserve_paid_cache_and_other_variant(project):
     base, contexts, _ = project
     run_batch(base, contexts, client=FakeClient())
