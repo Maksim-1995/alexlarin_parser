@@ -266,6 +266,27 @@ def test_review_flags_trigonometric_topic_for_arithmetic_without_changing_ids(ta
     assert given == original
 
 
+def test_review_distinguishes_geometry_under_broad_trigonometry_heading(catalogues):
+    write_catalog(catalogues[1], [
+        (1, "Математика", ""), (10, "Геометрия", 1),
+        (20, "начальные тригонометрические сведения", 10),
+        (21, "Середина отрезка", 20),
+        (22, "Тригонометрические функции острого угла", 20),
+    ])
+    given = [
+        dict(task_num=1, source_label="B5", condition="Найдите расстояние от середины отрезка до прямой.",
+             exams_id=12, topics_id=21),
+        dict(task_num=2, source_label="B6", condition="Найдите расстояние от середины отрезка до прямой.",
+             exams_id=12, topics_id=22),
+    ]
+    original = copy.deepcopy(given)
+    warnings = classification.classification_review_warnings(
+        given, exams_path=catalogues[0], topics_path=catalogues[1],
+    )
+    assert len(warnings) == 1 and warnings[0].startswith("B6:")
+    assert given == original
+
+
 @pytest.mark.parametrize("size", [1, 19, 20, 21])
 def test_task_count_is_variant_specific(context, catalogues, size):
     tasks = [{"task_num": n, "source_label": f"B{n}", "condition": "Найдите процент."} for n in range(1, size + 1)]

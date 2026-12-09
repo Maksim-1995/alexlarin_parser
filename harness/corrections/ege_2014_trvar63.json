@@ -1,0 +1,146 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar63",
+  "source_url": "https://alexlarin.net/ege/2014/trvar63.html",
+  "pdf_sha256": "65bc0a4204d4667ef683047b061097b81029f55a12cfb8c53b63a9d5c00a5bb3",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Набор $1234$ — нет; набор $3269$ — нет;\nб) Да;\nв) Да.",
+      "reason": "Перенесены опубликованные итоги C6 из текстового HTML-разбора этого варианта; в PNG только C1–C5. Для доказательных пунктов сохранён опубликованный итог без генерации собственного решения.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar63.html",
+        "input/variants/ege_2014_trvar63/source/trvar63.html",
+        "reports/success_61_64/evidence/v63_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 476,
+      "new": 19,
+      "reason": "Стоимость покупки с доставкой определяется арифметическими вычислениями по таблице; неравенства не являются основным объектом.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "B11",
+      "field": "condition",
+      "old": "Найдите значение выражения $\\frac{15\\sqrt[5]{28}\\sqrt[20]{a} - 7\\sqrt[7]{20}\\sqrt[20]{a}}{2\\sqrt[35]{4}\\sqrt[4]{a}}$ при $a > 0$.",
+      "new": "Найдите значение выражения $\\frac{15\\sqrt[5]{\\sqrt[28]{a}}-7\\sqrt[7]{\\sqrt[20]{a}}}{2\\sqrt[35]{\\sqrt[4]{a}}}$ при $a>0$.",
+      "reason": "Восстановлены вложенные корни с индексами 5/28, 7/20, 35/4 вместо произведений отдельных радикалов.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_2.png",
+        "reports/success_61_64/evidence/v63_B11_zoom.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "B12",
+      "field": "exams_id",
+      "old": 127,
+      "new": 125,
+      "reason": "Неизвестное время t входит в квадратный многочлен; корень содержит лишь заданные константы, иррационального уравнения по t нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 440,
+      "new": 68,
+      "reason": "Вычисление времени по квадратичной модели высоты жидкости; подходит существующий лист «Рациональные уравнения как математические модели реальных ситуаций».",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C1",
+      "field": "condition",
+      "old": "а) Решите уравнение $\\sqrt{5}\\sin x+\\cos 2x+2\\cos x=0$\nб) Найдите все корни на промежутке $\\left[-2\\pi;-\\frac{\\pi}{2}\\right]$",
+      "new": "а) Решите уравнение $\\sqrt{5\\sin x+\\cos 2x}+2\\cos x=0$\nб) Найдите все корни на промежутке $\\left[-2\\pi;-\\frac{\\pi}{2}\\right]$.",
+      "reason": "По PDF корень охватывает 5 sin x + cos 2x целиком; OCR оставил под корнем только 5.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C1",
+      "field": "exams_id",
+      "old": 200,
+      "new": 205,
+      "reason": "В исправленном исходном уравнении тригонометрическое выражение под радикалом: тригонометрия и иррациональности.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C1",
+      "field": "topics_id",
+      "old": 708,
+      "new": 279,
+      "reason": "Сложное тригонометрическое уравнение с радикалом; конкретный лист о квадратном уравнении в явном виде не соответствует. Существующий лист «Разные задачи» допускает такой тип.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 432,
+      "new": "Системы показательных и логарифмических неравенств",
+      "reason": "Первая часть показательная с многочленом, вторая логарифмическая. Подходящего смешанного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 261,
+      "new": "Иррациональные уравнения с параметром: число решений",
+      "reason": "Уравнение содержит радикал и параметр, но не тригонометрию; точного листа о числе решений такого уравнения нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar63/source/trvar63.pdf",
+        "reports/success_61_64/evidence/v63_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    }
+  ]
+}

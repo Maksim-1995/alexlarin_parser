@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "variant_key": "ege_2014_trvar64",
+  "source_url": "https://alexlarin.net/ege/2014/trvar64.html",
+  "pdf_sha256": "9d9bb81f3a6f9e1074bb4d208c5740423f6042bdb76428ea51b04fe26db9e673",
+  "exclusions": [
+    {
+      "xref": 7,
+      "reason": "Растровая таблица условия B4 полностью перенесена в HTML-таблицу condition; не отдельный рисунок задачи. Исключено дублирование таблицы.",
+      "evidence": [
+        "reports/success_61_64/evidence/v64_page_2.png",
+        "input/variants/ege_2014_trvar64/cache/conditions.json"
+      ]
+    }
+  ]
+}

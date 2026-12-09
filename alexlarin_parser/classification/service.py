@@ -274,7 +274,13 @@ def classification_review_warnings(tasks, *, exams_path, topics_path):
         topic_path = topic_paths.get(task["topics_id"], "")
         exam_path = exam_paths.get(task["exams_id"], "")
         label = task["source_label"]
-        if "тригонометр" in topic_path.casefold() and not trig.search(task["condition"]):
+        # Эта широкая ветка справочника содержит и обычную геометрию:
+        # точки, прямые и середину отрезка. Более узкие темы проверяем дальше.
+        trig_topic_path = " > ".join(
+            part for part in topic_path.casefold().split(" > ")
+            if part != "начальные тригонометрические сведения"
+        )
+        if "тригонометр" in trig_topic_path and not trig.search(task["condition"]):
             warnings.append(f"{label}: выбрана тригонометрическая тема без тригонометрии в условии: {topic_path}")
         if "чтение графиков и диаграмм" in exam_path.casefold() and "текстовые задачи" in topic_path.casefold():
             warnings.append(f"{label}: чтение диаграммы отнесено к текстовым арифметическим задачам; проверьте topics_id")

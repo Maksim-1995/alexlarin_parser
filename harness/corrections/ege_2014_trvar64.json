@@ -1,0 +1,79 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar64",
+  "source_url": "https://alexlarin.net/ege/2014/trvar64.html",
+  "pdf_sha256": "9d9bb81f3a6f9e1074bb4d208c5740423f6042bdb76428ea51b04fe26db9e673",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Да;\nб) Нет;\nв) Да.",
+      "reason": "Перенесены опубликованные итоги C6 из текстового HTML-разбора этого варианта; в PNG только C1–C5. Для доказательных пунктов сохранён опубликованный итог без генерации собственного решения.",
+      "evidence": [
+        "input/variants/ege_2014_trvar64/source/trvar64.pdf",
+        "reports/success_61_64/evidence/v64_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar64.html",
+        "input/variants/ege_2014_trvar64/source/trvar64.html",
+        "reports/success_61_64/evidence/v64_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Площадь боковой поверхности призмы, описанной около цилиндра",
+      "reason": "Спрашивается площадь поверхности призмы; лист о площади цилиндра относится к другому телу. Точного комбинированного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar64/source/trvar64.pdf",
+        "reports/success_61_64/evidence/v64_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": "Площадь сечения пирамиды",
+      "reason": "Площадь сечения плоскостью, параллельной ребру; выбранный лист о перпендикулярности плоскостей не подходит. Подходящего конечного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar64/source/trvar64.pdf",
+        "reports/success_61_64/evidence/v64_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 432,
+      "new": "Системы показательных и логарифмических неравенств",
+      "reason": "В системе показательное и логарифмическое неравенства; точного смешанного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar64/source/trvar64.pdf",
+        "reports/success_61_64/evidence/v64_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 431,
+      "new": "Логарифмические неравенства с параметром",
+      "reason": "Нужно определить параметр существования решения; лист о сложных логарифмических неравенствах не отражает параметр, подходящего листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar64/source/trvar64.pdf",
+        "reports/success_61_64/evidence/v64_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    }
+  ]
+}

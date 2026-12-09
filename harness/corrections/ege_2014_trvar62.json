@@ -1,0 +1,120 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar62",
+  "source_url": "https://alexlarin.net/ege/2014/trvar62.html",
+  "pdf_sha256": "da3bee1c005280d161af4edd0f567bf25840ff1b39a8890e391b711216782e33",
+  "corrections": [
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) Можно;\nб) Нельзя.",
+      "reason": "Перенесены опубликованные итоги C6 из текстового HTML-разбора этого варианта; в PNG только C1–C5. Для доказательных пунктов сохранён опубликованный итог без генерации собственного решения.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "https://alexlarin.net/ege/2014/trvar62.html",
+        "input/variants/ege_2014_trvar62/source/trvar62.html",
+        "reports/success_61_64/evidence/v62_html_text.txt"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B4",
+      "field": "topics_id",
+      "old": 476,
+      "new": 19,
+      "reason": "Выбор тарифа по таблице — арифметические вычисления стоимости; неравенства не являются содержанием задачи.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_2.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "Компания Яндекс-Маркет вычисляет рейтинг интернет-магазинов по формуле:\n$$R = r_{пок} - \\frac{r_{пок} - r_{экс}}{(K + 1)\\frac{0,02K}{r_{пок}} + 0,1}$$\nгде $r_{пок}$ — средняя оценка магазина покупателями (от $0$ до $1$), $r_{экс}$ — оценка магазина экспертами компании (от $0$ до $0,7$) и $K$ — число покупателей, оценивших магазин. Найдите рейтинг интернет-магазина «Эпсилон», если число покупателей, оставивших отзыв о магазине, равно $24$, их средняя оценка равна $0,86$, а оценка экспертов равна $0,61$.",
+      "new": "Компания Яндекс-Маркет вычисляет рейтинг интернет-магазинов по формуле:\n$$R = r_{пок} - \\frac{r_{пок} - r_{экс}}{(K + 1)^{\\frac{0,02K}{r_{пок}+0,1}}}$$\nгде $r_{пок}$ — средняя оценка магазина покупателями (от $0$ до $1$), $r_{экс}$ — оценка магазина экспертами компании (от $0$ до $0,7$) и $K$ — число покупателей, оценивших магазин. Найдите рейтинг интернет-магазина «Эпсилон», если число покупателей, оставивших отзыв о магазине, равно $24$, их средняя оценка равна $0,86$, а оценка экспертов равна $0,61$.",
+      "reason": "Исправлена степень в знаменателе: (K+1) возводится в дробную степень 0,02K/(r_пок+0,1), а не умножается на дробь.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "reports/success_61_64/evidence/v62_B12_zoom.png"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "B13",
+      "field": "topics_id",
+      "old": 579,
+      "new": "Объём цилиндра и вытеснение жидкости",
+      "reason": "Требуется объём детали по изменению объёма жидкости, а не площадь поверхности цилиндра; подходящего листа об объёме цилиндра нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C2",
+      "field": "topics_id",
+      "old": 571,
+      "new": "Отношение площадей сечения пирамиды и её грани",
+      "reason": "Вычисляется отношение площадей; выбранный лист о перпендикулярности плоскостей не соответствует. Точного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C3",
+      "field": "exams_id",
+      "old": 229,
+      "new": 233,
+      "reason": "Система содержит логарифмическое и показательное неравенства; смешанный лист экзамена описывает весь объект.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C3",
+      "field": "topics_id",
+      "old": 432,
+      "new": "Системы показательных и логарифмических неравенств",
+      "reason": "Система содержит оба типа неравенств; существующий лист 432 описывает только логарифмические системы. Подходящего смешанного листа нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 261,
+      "new": "Алгебраические уравнения с параметром: количество и знаки корней",
+      "reason": "Полиномиальное уравнение с параметром p; тригонометрии в исходнике нет. В справочнике нет подходящего листа о параметре и знаках корней.",
+      "evidence": [
+        "input/variants/ege_2014_trvar62/source/trvar62.pdf",
+        "reports/success_61_64/evidence/v62_page_3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-09"
+    }
+  ]
+}
