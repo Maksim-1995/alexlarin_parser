@@ -125,15 +125,19 @@ class, year, date, topic, exam_id, title, code, source_name, is_public, source_u
 
 | Провайдер | Реальная интеграция |
 |---|---|
-| Gemini → NVIDIA NIM → Groq → OpenRouter `:free` | Основной CLI через один `DeepSeekClient`, если заданы ключ и модель этапа |
+| OCR: Gemini → NVIDIA NIM → Groq → OpenRouter `:free` | Основной CLI через один `DeepSeekClient`, если заданы ключ и модель этапа |
 | DeepSeek | Последний, платный резерв того же клиента |
 | Groq | Через CurlAdapter в общей requests-сессии; ключ и JSON только в stdin curl, без retry/redirect |
+| Классификация: Requesty → Cloudflare после OpenRouter | Только текст; проверка Requesty `/models`, подтверждение Workers Free; DeepSeek остаётся хвостом |
 | Прежние интеграции Gemini/NVIDIA | Корневые Gemini-утилиты, legacy-кэш 542 и отдельный профиль `check_deepseek.py --provider nvidia` сохранены |
 
 Порядок цепочки фиксирован; провайдер без модели текущего этапа пропускается.
 Читаются `<PREFIX>_API_KEY`, `<PREFIX>_OCR_MODEL` и
 `<PREFIX>_CLASSIFICATION_MODEL` для GEMINI/NVIDIA/GROQ/OPENROUTER.
-Для Gemini требуется явная модель. NVIDIA по умолчанию использует
+Для Gemini требуется явная модель. Requesty/Cloudflare имеют только classification-профили;
+Cloudflare использует API_TOKEN и ACCOUNT_ID. --free-only/AI_FREE_ONLY запрещают
+платный хвост. CLOUDFLARE_FREE_PLAN_CONFIRMED подтверждает Workers Free;
+GROQ_TPM задаёт предварительный char/4 предохранитель текстовой классификации. NVIDIA по умолчанию использует
 nvidia/nemotron-3.5-super-vl-120b-a12b для обоих этапов, reasoning_effort=none
 и response_format=json_object. Groq по умолчанию использует
 qwen/qwen3.8-27b для OCR (reasoning_effort=none) и openai/gpt-oss-120b
@@ -156,7 +160,7 @@ thinking: OCR отключает его, классификация имеет �
 У основного DeepSeek-клиента отключены автоматические HTTP-повторы и редиректы.
 Счётчик увеличивается перед фактической отправкой; тайм-ауты и неуспешные
 ответы входят в число попыток, включая каждый переход цепочки.
-HTTP 401/402/403 отключают отказавшего провайдера; отказ DeepSeek блокирует
+HTTP 401/402/403 отключают отказавшего провайдера (Requesty 403 — только модель); отказ DeepSeek блокирует
 дальнейшие платные обращения, но сохраняет бесплатные для следующих вариантов.
 В манифесте цепочка обозначается `fallback-chain`, фактический провайдер —
 в каждой записи `attempts`. Отдельный `provider_diagnostics` в состоянии варианта
@@ -179,7 +183,7 @@ HTTP 401/402/403 отключают отказавшего провайдера;
 JSON mode и reasoning_effort задаются только выбранному профилю Nemotron. Контракт OCR и
 валидаторы этапов сохранены. Подробности и ссылки на NVIDIA — в README.
 
-Локальные `<PREFIX>_RPM`/`<PREFIX>_RPD` читаются для пяти активных провайдеров, включая Groq.
+Локальные `<PREFIX>_RPM`/`<PREFIX>_RPD` читаются для семи провайдеров, включая Requesty и Cloudflare.
 Пустые значения отключают лимит; встроенных тарифных значений нет. Квоты
 проверяются до каждой HTTP-попытки, включая переход цепочки, и общие между
 OCR/классификацией и моделями одного провайдера/ключа/endpoint. Окна скользящие:

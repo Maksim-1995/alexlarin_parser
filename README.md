@@ -3,7 +3,10 @@
 Парсер получает условия из изображений PDF, извлекает опубликованные ответы,
 классифицирует задачи и формирует Excel с рисунками и отдельный ZIP.
 Основной конвейер использует настроенные этапы цепочки
-**Gemini → NVIDIA NIM → Groq → OpenRouter `:free` → платный DeepSeek**.
+**OCR: Gemini → NVIDIA NIM → Groq → OpenRouter `:free` → DeepSeek**.
+Классификация: **Gemini → NVIDIA NIM → Groq → OpenRouter `:free` → Requesty → Cloudflare → DeepSeek**.
+DeepSeek — платный резерв, отключаемый через `--free-only` или `AI_FREE_ONLY=true`.
+Requesty и Cloudflare работают только с текстовой классификацией.
 
 | Провайдер | Где используется | Ключ окружения |
 |---|---|---|
@@ -11,6 +14,8 @@
 | NVIDIA NIM | Следующий провайдер; также отдельный профиль `check_deepseek.py --provider nvidia` | `NVIDIA_API_KEY` |
 | OpenRouter | После Groq; только явные модели этапов с суффиксом `:free` | `OPENROUTER_API_KEY` |
 | Groq | После NVIDIA; OCR Qwen3.8-27B, классификация GPT-OSS 120B; HTTP через `curl` | `GROQ_API_KEY` |
+| Requesty | После OpenRouter, только классификация | `REQUESTY_API_KEY` |
+| Cloudflare | После Requesty, только классификация, Workers Free | `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` |
 | DeepSeek | Последний, платный резерв OCR/классификации | `DEEPSEEK_API_KEY` |
 
 Провайдер включается при наличии ключа и модели этапа:
@@ -193,35 +198,24 @@ cp -n .env.example .env
 Клиент читает простые строки `KEY=value`, не исполняет shell и не раскрывает
 значения `$VARIABLE` или `$(command)`.
 
-```dotenv
-# Ключи провайдеров. Секреты задаются локально; этот шаблон значений не содержит.
-# Платный резерв основного пакетного CLI.
-DEEPSEEK_API_KEY=
+Полный шаблон с ключами, моделями, тайм-аутами и квотами:
+[.env.example](.env.example). Для бесплатной обработки оставьте `AI_FREE_ONLY=true`.
+Секреты в шаблоне пусты; ключи отсутствующих провайдеров можно не заполнять.
 
-# Необязательные бесплатные провайдеры основного CLI.
-GEMINI_API_KEY=
-GEMINI_OCR_MODEL=
-GEMINI_CLASSIFICATION_MODEL=
+| Провайдер | OCR | Классификация | Параметры |
+|---|---|---|---|
+| Gemini | `gemini-3.5-flash` | `gemini-3.5-flash-lite` | OpenAI-compatible JSON mode |
+| NVIDIA NIM | `nvidia/nemotron-3.5-super-vl-120b-a12b` | та же модель | `reasoning_effort=none`, JSON mode |
+| Groq | `qwen/qwen3.8-27b` | `openai/gpt-oss-120b` | curl; OCR `reasoning_effort=none` |
+| OpenRouter | `nvidia/nemotron-3.5-super-vl:free` | `particle-ai/particle-1:free` | OCR `reasoning.effort=none` |
+| Requesty | — | `nvidia/nemotron-3.5-lightning-30b-a3b` | `reasoning_effort=none`, без JSON mode |
+| Cloudflare | — | `@cf/openai/gpt-oss-120b` | `reasoning_effort=low`, JSON mode |
+| DeepSeek | `DEEPSEEK_MODEL` | `DEEPSEEK_MODEL` | платный; `thinking` зависит от этапа |
 
-NVIDIA_API_KEY=
-NVIDIA_OCR_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
-NVIDIA_CLASSIFICATION_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
+Gemini требует явных моделей окружения. Для остальных отсутствие переменной
+модели выбирает профиль из таблицы; явно пустая переменная отключает этап.
+Requesty/Cloudflare не читают OCR-настройки и не входят в OCR identity.
 
-OPENROUTER_API_KEY=
-OPENROUTER_OCR_MODEL=nvidia/nemotron-3.5-super-vl:free
-OPENROUTER_CLASSIFICATION_MODEL=particle-ai/particle-1:free
-
-# Настройки основного DeepSeek-клиента.
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-flash
-DEEPSEEK_CONNECT_TIMEOUT=15
-DEEPSEEK_READ_TIMEOUT=120
-DEEPSEEK_MAX_TOKENS=16384
-DEEPSEEK_CLASSIFICATION_THINKING=disabled
-
-# Разрешение изображений страниц основного OCR.
-OCR_DPI=300
-```
 
 OpenRouter принимает ключ как `OPENROUTER_API_KEY` или `OPEN_ROUTER_API_KEY`.
 Непустое стандартное имя `OPENROUTER_API_KEY` имеет приоритет; пустое значение
@@ -288,7 +282,7 @@ NVIDIA не получает `thinking`. Модели этапов незави�
 Структурно неверный ответ включает переход к следующему провайдеру.
 Ошибки 429/503 и тайм-ауты переводят запрос к следующему провайдеру; провайдер временно
 пропускается до конца cooldown (`Retry-After`, по умолчанию 60 секунд).
-401/403 отключают только отказавшего провайдера. Блокировка платного DeepSeek
+401/403 отключают отказавшего провайдера; Requesty 403 относится только к модели. Блокировка платного DeepSeek
 не запрещает бесплатные обращения следующего варианта. Каждая HTTP-попытка
 учитывается отдельно. В манифесте настроенная цепочка обозначена `fallback-chain`,
 а фактический провайдер каждого обращения записан в `attempts`.
@@ -357,6 +351,70 @@ DeepSeek, даже если локальные RPM/RPD не заданы. Нов
 Изображения передаются в `user.content` через `image_url` с base64;
 ответ — JSON object. Непустой content, HTTP 2xx и `finish_reason=stop` обязательны,
 но сами по себе не подтверждают точность распознавания.
+
+Requesty использует `https://router.requesty.ai/v1/chat/completions` и
+`REQUESTY_API_KEY`. Разрешены только Lightning из таблицы и экспериментальный
+`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`. Перед inference клиент проверяет
+нулевые `input_price`/`output_price`, включая тарифные ступени, через `/models`;
+каталог хранится в памяти клиента до 5 минут. Недоступный каталог или неизвестная
+цена запрещают этот маршрут. Список разрешений не разрешает похожие платные модели.
+JSON читается только из `message.content`; для Requesty допустим целый Markdown
+блок JSON без постороннего текста. E/T-валидация остаётся строгой. HTTP 403 Requesty
+отключает модель в текущем клиенте, не весь аккаунт. Серверный платный fallback
+в кабинете Requesty должен оставаться выключенным.
+[Бесплатные модели и лимиты Requesty](https://docs.requesty.ai/features/free-models):
+для новой организации заявлены 200 запросов/день и 20/минуту, общие для free-моделей;
+фактический остаток аккаунта локальному журналу неизвестен.
+
+Cloudflare требует `CLOUDFLARE_API_TOKEN` с доступом Workers AI и 32-значный
+`CLOUDFLARE_ACCOUNT_ID` из кабинета аккаунта. Endpoint строится как
+`https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions`.
+`CLOUDFLARE_CLASSIFICATION_MODEL` выбирает GPT-OSS 120b либо экспериментальный
+`@cf/openai/gpt-oss-20b`. Клиент вызывает Cloudflare только при
+`CLOUDFLARE_FREE_PLAN_CONFIRMED=true`: это подтверждение владельцем тарифа **Workers Free**,
+а не автоматическая проверка биллинга. При переходе на Workers Paid отзовите его.
+[Бесплатный лимит](https://developers.cloudflare.com/workers-ai/platform/pricing/) —
+10 000 Neurons/день, сброс в 00:00 UTC. Workers Free прекращает операции при
+исчерпании; Workers Paid может оплачивать превышение, поэтому здесь не разрешён.
+Neurons сохраняются отдельным полем `neurons`, не конвертируются в USD.
+`reasoning`/`reasoning_content` не используются как классификация; известные
+`reasoning_tokens` входят в выходные токены и не прибавляются к total второй раз.
+Отсутствующее измерение остаётся неизвестным. JSON с `success=false`/`errors`
+считается ошибкой даже при HTTP 200.
+
+Безопасная проверка моделей — пункт **13** `control.py` или один вызов CLI:
+
+```bash
+.venv/bin/python check_models.py gemini
+.venv/bin/python check_models.py groq-classification
+.venv/bin/python check_models.py requesty
+.venv/bin/python check_models.py cloudflare
+.venv/bin/python -u main.py --batch 45-45 --local-only --free-only
+```
+
+Каждая команда `check_models.py` отправляет один небольшой запрос, без fallback;
+используются production endpoint, transport, модель и параметры. DeepSeek запрещён.
+`groq-ocr`/`openrouter-ocr` проверяют OCR-профиль текстом: это не проверка изображений.
+Пункт 7 меню показывает HTTP-попытки, transport, reasoning, Neurons и неизвестную
+стоимость; metadata GET Requesty учитываются отдельно в манифесте.
+`--local-only` запрещает только загрузки источников; для полного запрета AI нужен
+`--no-ai`. `--free-only` запрещает DeepSeek даже при непустом ключе. В коде
+`AI_FREE_ONLY` по умолчанию false, в безопасном шаблоне — true. Неверное значение
+флага отклоняется. Для реальных пилотов используйте изолированный workspace,
+общий журнал квот и не вызывайте тестовые модели из pytest.
+
+Проверка 10.12.2026: Gemini Lite и Cloudflare прошли схему 20 задач №45,
+но качество категорий требует предметной сверки. Requesty Lightning вернул 403;
+Nano Omni прошёл малый тест, но полный запрос тоже получил 403. Модель по умолчанию
+автоматически не заменяется. Groq подтвердил 8000 TPM: полный пакет не отправлялся.
+`GROQ_TPM` задаёт предварительный предохранитель char/4; это эвристическая оценка,
+не точный токенизатор и не проверка остатка. При превышении маршрут пропускается
+с `BLOCKED_BY_TPM`, без дробления запроса. Для OCR с изображениями оценка
+текстового JSON не применяется. Результаты и ограничения:
+[harness/task-provider-expansion.md](harness/task-provider-expansion.md), локальные
+`reports/provider_expansion/`. Новые цепочки совместимы со старыми профилями кэша
+при совпадении всех сохранённых параметров. Изменение Gemini Flash на Lite —
+реальная смена модели и сохраняет строгую несовместимость старой классификации.
 
 ## Команды
 
@@ -473,11 +531,13 @@ python control.py
  9. Показать варианты SUCCESS
 10. Показать общий прогресс
 АВТОМАТИЗАЦИЯ
-11. Найти следующие 5 необработанных вариантов
-12. Обработать следующие 5 необработанных вариантов
+11. Найти следующие 10 необработанных вариантов
+12. Обработать следующие 10 необработанных вариантов
  0. Выход
 ```
 
+Меню допускает до 10 вариантов за запуск, включая автоматический выбор и resume;
+оно передаёт размер пакета через `--max-variants`. Глобальный default CLI остаётся 5.
 Пункт 4 передаёт `--local-only --no-ai`. Пункт 5 возобновляет обычный запуск;
 для запрета AI при возобновлении используйте команду выше. Пустой ввод меню
 игнорируется, неверный ввод возвращает к меню; Ctrl+C и EOF завершают его.
@@ -799,7 +859,8 @@ JSON-поля в корне ответа и записях задач. Они и
 
 HTTP-повторы AI и переходы по редиректам отключены. Каждая фактическая попытка,
 включая timeout или HTTP-ошибку, учитывается непосредственно перед отправкой.
-Ошибки ключа/доступа/баланса (401/402/403) блокируют отказавшего провайдера;
+Ошибки ключа/доступа/баланса (401/402/403) блокируют отказавшего провайдера
+(для Requesty 403 блокируется только выбранная модель);
 для DeepSeek прекращаются новые платные вызовы пакета.
 Ошибка отдельного источника/варианта фиксируется отдельно. Сетевые загрузки
 источников учитываются отдельно от модельных запросов. Неизвестный usage

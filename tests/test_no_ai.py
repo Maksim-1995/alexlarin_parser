@@ -171,7 +171,7 @@ def test_control_menu_arguments(monkeypatch, choice, values, expected):
 def test_control_empty_invalid_and_oversized_input(monkeypatch):
     run = Mock()
     monkeypatch.setattr(control, 'run_parser', run)
-    feed(monkeypatch, ['', 'oops', '1', 'abc', '1', '0', '2', '1', '6', '5', '', '0'])
+    feed(monkeypatch, ['', 'oops', '1', 'abc', '1', '0', '2', '1', '11', '5', '', '0'])
     control.main()
     run.assert_not_called()
 
@@ -243,4 +243,4 @@ def test_control_resume_arguments(tmp_path, monkeypatch):
     monkeypatch.setattr(control, 'run_parser', run)
     feed(monkeypatch, ['5', str(manifest), '0'])
     control.main()
-    run.assert_called_once_with('--resume', str(manifest))
+    run.assert_called_once_with('--resume', str(manifest), '--max-variants', '10')

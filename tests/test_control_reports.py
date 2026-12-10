@@ -400,7 +400,7 @@ def test_next_requires_explicit_confirmation(tmp_path, monkeypatch, answer):
     run.assert_not_called()
 
 
-@pytest.mark.parametrize("numbers", [[1, 2, 3, 4, 5], [1, 3, 6, 8, 10]])
+@pytest.mark.parametrize("numbers", [list(range(1, 11)), [1, 3, 6, 8, 10, 11, 12, 14, 16, 18]])
 @pytest.mark.parametrize("code", [0, 1, 2, 130])
 def test_confirmed_next_uses_exact_cli_selection(tmp_path, monkeypatch, numbers, code):
     catalogue(tmp_path, numbers + [20])
@@ -417,7 +417,7 @@ def test_confirmed_next_uses_exact_cli_selection(tmp_path, monkeypatch, numbers,
             "--batch",
             ",".join(map(str, numbers)),
             "--max-variants",
-            "5",
+            "10",
         ],
         cwd=tmp_path,
         check=False,
@@ -590,3 +590,43 @@ def test_current_fingerprint_without_historical_snapshot(tmp_path):
     assert reports.variant_states(tmp_path)[0][0]["status"] == "SUCCESS"
     c.pdf_path.write_bytes(b"changed source bytes")
     assert reports.variant_states(tmp_path)[0][0]["status"] == "UNKNOWN"
+
+
+def test_control_accepts_ten_variants_and_rejects_eleven(monkeypatch):
+    inputs = iter(["51", "60"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    assert control.get_range() == (51, 60)
+    inputs = iter(["51", "61"])
+    with pytest.raises(ValueError, match="не более 10"):
+        control.get_range()
+
+
+def test_control_next_ten_preserves_selection_filters(tmp_path):
+    catalogue(tmp_path, list(range(1, 16)))
+    manifest(tmp_path, [state(tmp_path, 3)])
+    c = context(tmp_path, 5)
+    c.output_dir.mkdir(parents=True)
+    (c.output_dir / "tasks.xlsx").write_bytes(b"unverified")
+    assert [s["number"] for s in reports.next_variants(tmp_path, limit=10)] == [
+        1, 2, 4, 6, 7, 8, 9, 10, 11, 12,
+    ]
+
+
+def test_control_range_passes_ten_to_cli(monkeypatch):
+    inputs = iter(["2", "51", "60", "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    run = Mock()
+    monkeypatch.setattr(control, "run_parser", run)
+    control.main()
+    run.assert_called_once_with("--batch", "51-60", "--max-variants", "10")
+
+
+def test_control_resume_passes_ten_to_cli(tmp_path, monkeypatch):
+    path = tmp_path / "manifest.json"
+    path.write_text("{}")
+    inputs = iter(["5", str(path), "0"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    run = Mock()
+    monkeypatch.setattr(control, "run_parser", run)
+    control.main()
+    run.assert_called_once_with("--resume", str(path), "--max-variants", "10")

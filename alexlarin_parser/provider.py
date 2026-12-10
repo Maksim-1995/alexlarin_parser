@@ -6,22 +6,29 @@
 """
 
 import json
+import math
 import os
+import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from threading import Lock
 
 import requests
 from requests.adapters import HTTPAdapter
-from .curl_transport import CurlAdapter
 
-from .requests_counter import AIRequestCounter
+from .curl_transport import CurlAdapter
 from .io import atomic_json
-from .rate_limits import ProviderLimits, RequestRateLimiter, QuotaExceeded, CooldownActive
 from .model_response import ModelResponse
-from email.utils import parsedate_to_datetime
+from .rate_limits import (
+    CooldownActive,
+    ProviderLimits,
+    QuotaExceeded,
+    RequestRateLimiter,
+)
+from .requests_counter import AIRequestCounter
 
 
 def load_env(path):
@@ -44,8 +51,11 @@ def load_env(path):
         if not separator or not key.strip().isidentifier():
             continue
         value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
+        if value.startswith(("\"", "'")):
+            quote = value[0]
+            end = value.find(quote, 1)
+            if end >= 1 and (not value[end + 1:].strip() or value[end + 1:].lstrip().startswith("#")):
+                value = value[1:end]
         else:
             value = value.split(" #", 1)[0].rstrip()
         os.environ.setdefault(key.strip(), value)
@@ -55,6 +65,8 @@ _FREE_ENDPOINTS = (
     ("nvidia-nim", "NVIDIA", "https://integrate.api.nvidia.com/v1"),
     ("groq", "GROQ", "https://api.groq.com/openai/v1"),
     ("openrouter", "OPENROUTER", "https://openrouter.ai/api/v1"),
+    ("requesty", "REQUESTY", "https://router.requesty.ai/v1"),
+    ("cloudflare", "CLOUDFLARE", "https://api.cloudflare.com/client/v4/accounts"),
 )
 # Зарезервировано для временного исключения провайдеров из маршрута.
 _INACTIVE_PROVIDERS = frozenset()
@@ -74,15 +86,46 @@ NVIDIA_DEFAULT_MODELS = {
     "classification": "nvidia/nemotron-3.5-super-vl-120b-a12b",
 }
 
+REQUESTY_MODELS = frozenset({
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+})
+CLOUDFLARE_MODELS = frozenset({"@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"})
+CLASSIFICATION_ONLY = frozenset({"requesty", "cloudflare"})
+
+
+def _env_bool(name, default=False):
+    value = os.environ.get(name, str(default)).strip().lower()
+    if value not in {"true", "false", "1", "0"}:
+        raise ValueError(f"{name}: true/false либо 1/0")
+    return value in {"true", "1"}
+
+
+def _endpoint(name, base_url):
+    if name == "cloudflare":
+        account = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+        if account and not re.fullmatch(r"[a-fA-F0-9]{32}", account):
+            raise ValueError("CLOUDFLARE_ACCOUNT_ID: ожидается 32-значный hex ID")
+        return f"{base_url}/{account}/ai/v1" if account else ""
+    return base_url
+
 
 def _provider_model(prefix, stage):
+    if prefix in {"REQUESTY", "CLOUDFLARE"} and stage == "ocr":
+        return ""
     default = {"NVIDIA": NVIDIA_DEFAULT_MODELS, "OPENROUTER": OPENROUTER_DEFAULT_MODELS,
-               "GROQ": GROQ_DEFAULT_MODELS}.get(prefix, {}).get(stage, "")
+               "GROQ": GROQ_DEFAULT_MODELS,
+               "REQUESTY": {"classification": "nvidia/nemotron-3.5-lightning-30b-a3b"},
+               "CLOUDFLARE": {"classification": "@cf/openai/gpt-oss-120b"}}.get(prefix, {}).get(stage, "")
     # Явно пустая переменная отключает этап; отсутствующая выбирает профиль.
     return os.environ.get(f"{prefix}_{stage.upper()}_MODEL", default).strip()
 
 
 def _request_options(provider, model, stage):
+    if provider == "requesty" and model in REQUESTY_MODELS:
+        return {"reasoning_effort": "none"}
+    if provider == "cloudflare" and model in CLOUDFLARE_MODELS:
+        return {"reasoning_effort": "low"}
     if provider == "nvidia-nim" and model == NVIDIA_DEFAULT_MODELS[stage]:
         return {"reasoning_effort": "none", "response_format": {"type": "json_object"}}
     if provider == "groq" and model == GROQ_DEFAULT_MODELS["ocr"]:
@@ -118,12 +161,15 @@ class _FreeProvider:
     classification_model: str
 
     def model_for(self, stage):
+        if self.name in CLASSIFICATION_ONLY and stage == "ocr":
+            return ""
         return self.ocr_model if stage == "ocr" else self.classification_model
 
 
 def _provider_api_key(prefix):
     """Стандартное имя ключа приоритетно; OpenRouter принимает прежнее имя."""
-    key = os.environ.get(f"{prefix}_API_KEY", "").strip()
+    variable = "CLOUDFLARE_API_TOKEN" if prefix == "CLOUDFLARE" else f"{prefix}_API_KEY"
+    key = os.environ.get(variable, "").strip()
     if not key and prefix == "OPENROUTER":
         key = os.environ.get("OPEN_ROUTER_API_KEY", "").strip()
     return key
@@ -133,6 +179,9 @@ def _load_free_providers(*, include_unkeyed=False):
     providers = []
     for name, prefix, base_url in _ACTIVE_FREE_ENDPOINTS:
         api_key = _provider_api_key(prefix)
+        base_url = _endpoint(name, base_url)
+        if not base_url:
+            continue
         ocr_model = _provider_model(prefix, "ocr")
         classification_model = _provider_model(prefix, "classification")
         if (not api_key and not include_unkeyed) or not (ocr_model or classification_model):
@@ -143,6 +192,11 @@ def _load_free_providers(*, include_unkeyed=False):
             for model in (ocr_model, classification_model)
         ):
             raise ValueError("Модели OpenRouter должны иметь суффикс :free")
+
+        if name == "requesty" and classification_model and classification_model not in REQUESTY_MODELS:
+            raise ValueError("Requesty: разрешены только проверяемые бесплатные маршруты")
+        if name == "cloudflare" and classification_model and classification_model not in CLOUDFLARE_MODELS:
+            raise ValueError("Cloudflare: разрешены только GPT-OSS 120b/20b")
 
         providers.append(
             _FreeProvider(name, base_url, api_key, ocr_model, classification_model)
@@ -155,10 +209,16 @@ def _load_configuration_issues():
     issues = []
     for name, prefix, _ in _ACTIVE_FREE_ENDPOINTS:
         for stage in ("ocr", "classification"):
+            if name in CLASSIFICATION_ONLY and stage == "ocr":
+                continue
             missing = [variable for variable in (
                 f"{prefix}_API_KEY", f"{prefix}_{stage.upper()}_MODEL"
             ) if not (_provider_api_key(prefix) if variable == f"{prefix}_API_KEY"
                       else _provider_model(prefix, stage))]
+            if name == "cloudflare":
+                missing = [v.replace("CLOUDFLARE_API_KEY", "CLOUDFLARE_API_TOKEN") for v in missing]
+                if not os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip():
+                    missing.append("CLOUDFLARE_ACCOUNT_ID")
             if missing:
                 issues.append((name, stage, "Не заданы: " + ", ".join(missing)))
     return tuple(issues)
@@ -191,8 +251,8 @@ def _retry_delay(headers):
     try:
         retry_at = parsedate_to_datetime(value)
         if retry_at.tzinfo is None:
-            retry_at = retry_at.replace(tzinfo=timezone.utc)
-        return max(1, (retry_at - datetime.now(timezone.utc)).total_seconds())
+            retry_at = retry_at.replace(tzinfo=UTC)
+        return max(1, (retry_at - datetime.now(UTC)).total_seconds())
     except (TypeError, ValueError, OverflowError):
         return 60
 
@@ -233,6 +293,9 @@ class DeepSeekSettings:
     configuration_issues: tuple[tuple[str, str, str], ...] = ()
     no_ai: bool = False
     cache_providers: tuple[_FreeProvider, ...] | None = None
+    free_only: bool = False
+    cloudflare_free_plan_confirmed: bool = False
+    groq_tpm: int | None = None
 
 
     def __post_init__(self):
@@ -249,12 +312,14 @@ class DeepSeekSettings:
             raise ValueError("Тайм-ауты, DPI и max_tokens должны быть положительными")
         if not self.base_url.startswith("https://"):
             raise ValueError("DEEPSEEK_BASE_URL должен использовать HTTPS")
+        if self.groq_tpm is not None and (type(self.groq_tpm) is not int or self.groq_tpm <= 0):
+            raise ValueError("GROQ_TPM: нужно положительное целое число")
         names = [limit.provider for limit in self.rate_limits]
         if len(names) != len(set(names)) or set(names) - {"deepseek-direct", *(p[0] for p in _FREE_ENDPOINTS)}:
             raise ValueError("Квоты должны задаваться один раз для каждого известного провайдера")
 
     @classmethod
-    def from_env(cls, base_dir=None, no_ai=False):
+    def from_env(cls, base_dir=None, no_ai=False, free_only=False):
         """Собрать настройки транспорта, провайдеров и квот без обращения к API.
 
         Если base_dir задан, сначала прочитать его .env через load_env;
@@ -281,6 +346,9 @@ class DeepSeekSettings:
             rate_limit_path=(Path(base_dir) / "input" / "cache" / "provider_quotas.json"
                              if base_dir is not None else None),
             no_ai=no_ai,
+            free_only=_env_bool("AI_FREE_ONLY") or free_only,
+            cloudflare_free_plan_confirmed=_env_bool("CLOUDFLARE_FREE_PLAN_CONFIRMED"),
+            groq_tpm=int(os.environ["GROQ_TPM"]) if os.environ.get("GROQ_TPM", "").strip() else None,
             cache_providers=_load_free_providers(include_unkeyed=True),
         )
 
@@ -315,6 +383,10 @@ class ProviderError(RuntimeError):
     """Ошибка сети, HTTP или оболочки ответа без автоматического повтора."""
 
 
+class FreeRouteBlocked(ProviderError):
+    """Бесплатность маршрута не подтверждена; inference не отправлен."""
+
+
 class PaidCallsBlocked(ProviderError):
     """Блокировка платного DeepSeek; бесплатные провайдеры остаются доступны."""
 
@@ -338,6 +410,9 @@ class DeepSeekClient:
         self._routing_requests = 0
         self.blocked = None
         self._disabled = set()
+        self._disabled_models = set()
+        self._requesty_catalog = None
+        self.metadata_attempts = []
         self._disabled_reasons = {}
         self._cooldown_until = {}
         self._request_lock = Lock()
@@ -374,7 +449,8 @@ class DeepSeekClient:
         diagnostics = []
         configured = {p.name: p for p in self.settings.free_providers}
         routes = [(configured.get(name, _FreeProvider(name, base_url, "", "", "")), prefix)
-                  for name, prefix, base_url in _ACTIVE_FREE_ENDPOINTS]
+                  for name, prefix, base_url in _ACTIVE_FREE_ENDPOINTS
+                  if not (stage == "ocr" and name in CLASSIFICATION_ONLY)]
         routes.append((_FreeProvider("deepseek-direct", self.settings.base_url, self.settings.api_key,
                                      self.settings.model, self.settings.model), "DEEPSEEK"))
 
@@ -395,10 +471,16 @@ class DeepSeekClient:
         for index, (candidate, prefix) in enumerate(routes):
             name, model = candidate.name, candidate.model_for(stage)
             paid = name == "deepseek-direct"
+            if paid and self.settings.free_only:
+                record(candidate, "SKIPPED", "budget", "Платный fallback запрещён --free-only/AI_FREE_ONLY")
+                continue
+            if (name, model) in self._disabled_models:
+                record(candidate, "SKIPPED", "model", "Модель недоступна после HTTP 403/404")
+                continue
             if not candidate.api_key or not model:
                 missing = []
                 if not candidate.api_key:
-                    missing.append(f"{prefix}_API_KEY")
+                    missing.append("CLOUDFLARE_API_TOKEN" if name == "cloudflare" else f"{prefix}_API_KEY")
                 if not model:
                     missing.append("DEEPSEEK_MODEL" if paid else f"{prefix}_{stage.upper()}_MODEL")
                 reason = next((reason for provider, current_stage, reason in self.settings.configuration_issues
@@ -417,10 +499,18 @@ class DeepSeekClient:
                 record(candidate, "SKIPPED", "cooldown", str(CooldownActive(name, remaining)))
                 continue
             try:
+                if name == "groq" and stage == "classification" and self.settings.groq_tpm is not None:
+                    estimated = len(json.dumps(messages, ensure_ascii=False)) / 4
+                    if estimated > self.settings.groq_tpm:
+                        raise FreeRouteBlocked(f"BLOCKED_BY_TPM: Groq оценка char/4={estimated:.0f} > TPM={self.settings.groq_tpm}; оценка эвристическая")
+                self._check_free_route(candidate, stage)
                 result = self._request_once(
                     messages, stage=stage, debug_dir=debug_dir, provider=name,
                     base_url=candidate.base_url, model=model, api_key=candidate.api_key, validate=validate,
                 )
+            except FreeRouteBlocked as error:
+                record(candidate, "SKIPPED", "budget", str(error))
+                final_error_type = ProviderError
             except RateLimitBlocked as error:
                 kind = "cooldown" if isinstance(error.__cause__, CooldownActive) else "quota"
                 record(candidate, "SKIPPED", kind, str(error))
@@ -446,12 +536,65 @@ class DeepSeekClient:
         )
         raise final_error_type(f"{stage}: цепочка провайдеров исчерпана; {details}")
 
+    def _check_free_route(self, candidate, stage):
+        """Проверить цену Requesty один раз за 5 минут; Cloudflare требует Free plan.
+
+        Запрос каталога не является inference и имеет отдельный журнал.
+        Проверка применяется и к программно созданным профилям.
+        """
+        name, model = candidate.name, candidate.model_for(stage)
+        if name in CLASSIFICATION_ONLY and stage != "classification":
+            raise FreeRouteBlocked(f"{name}: только классификация")
+        if name == "openrouter" and not model.endswith(":free"):
+            raise FreeRouteBlocked("OpenRouter: платная модель запрещена")
+        if name == "cloudflare" and (
+            model not in CLOUDFLARE_MODELS or not self.settings.cloudflare_free_plan_confirmed
+            or not re.fullmatch(r"https://api\.cloudflare\.com/client/v4/accounts/[a-fA-F0-9]{32}/ai/v1", candidate.base_url)
+        ):
+            raise FreeRouteBlocked("Cloudflare: требуется штатный endpoint, разрешённая модель и CLOUDFLARE_FREE_PLAN_CONFIRMED=true (Workers Free)")
+        if name != "requesty":
+            return
+        if model not in REQUESTY_MODELS or candidate.base_url != "https://router.requesty.ai/v1":
+            raise FreeRouteBlocked("Requesty: непроверенный маршрут")
+        now = time.monotonic()
+        if self._requesty_catalog is None or now - self._requesty_catalog[0] >= 300:
+            event = {"provider": name, "transport": "requests", "kind": "models", "status": "STARTED"}
+            self.metadata_attempts.append(event)
+            try:
+                response = self.session.get(
+                    candidate.base_url + "/models",
+                    headers={"Authorization": "Bearer " + candidate.api_key},
+                    timeout=(self.settings.connect_timeout, self.settings.read_timeout),
+                    allow_redirects=False,
+                )
+                event["http_status"] = response.status_code
+                body = response.json()
+                if response.status_code != 200 or not isinstance(body, dict) or not isinstance(body.get("data"), list):
+                    raise ValueError("invalid catalog")
+                self._requesty_catalog = (now, body["data"])
+                event["status"] = "RECEIVED"
+            except (requests.RequestException, ValueError):
+                event["status"] = "FAILED"
+                raise FreeRouteBlocked("Requesty: бесплатность не подтверждена каталогом") from None
+        row = next((r for r in self._requesty_catalog[1] if isinstance(r, dict) and r.get("id") == model), {})
+        # Каталог Requesty задаёт цены input/output; отсутствие цены не равно 0.
+        tiers = row.get("pricing", [])
+        if (not all(_zero_price(row.get(k)) for k in ("input_price", "output_price"))
+                or not isinstance(tiers, list)
+                or any(not isinstance(tier, dict) or not all(_zero_price(tier.get(k))
+                           for k in ("input_price", "output_price")) for tier in tiers)):
+            raise FreeRouteBlocked("Requesty: каталог не подтвердил нулевые input_price/output_price")
+
     def _request_once(
         self, messages, *, stage, debug_dir, provider, base_url, model, api_key, validate
     ):
         if self.settings.no_ai:
             raise ProviderError(f"{stage}: AI-запросы запрещены аргументом --no-ai")
         paid = provider == "deepseek-direct"
+        if paid and self.settings.free_only:
+            raise PaidCallsBlocked("Платные запросы запрещены --free-only")
+        if provider in CLASSIFICATION_ONLY and stage != "classification":
+            raise ProviderError(f"{provider}: только классификация")
         token_field = "max_completion_tokens" if provider == "groq" else "max_tokens"
         payload = {
             "model": model,
@@ -460,7 +603,7 @@ class DeepSeekClient:
             token_field: self.settings.max_tokens,
             "stream": False,
         }
-        if provider != "nvidia-nim":
+        if provider not in {"nvidia-nim", "requesty"}:
             payload["response_format"] = {"type": "json_object"}
         payload.update(_request_options(provider, model, stage))
         if paid:
@@ -475,8 +618,9 @@ class DeepSeekClient:
         attempt = {
             "attempt": len(self.attempts) + 1,
             "stage": stage,
-            "started_at": datetime.now(timezone.utc).isoformat(),
+            "started_at": datetime.now(UTC).isoformat(),
             "provider": provider,
+            "transport": "curl" if provider == "groq" else "requests",
             "model": model,
             "status": "STARTED",
             "usage": None,
@@ -519,9 +663,13 @@ class DeepSeekClient:
             if status in {401, 402, 403}:
                 if paid:
                     self.blocked = f"DeepSeek HTTP {status}: проверьте ключ, доступ и баланс"
+                elif provider == "requesty" and status == 403:
+                    self._disabled_models.add((provider, model))
                 else:
                     self._disabled.add(provider)
                     self._disabled_reasons[provider] = f"{provider} отключён после HTTP {status}"
+            elif status == 404:
+                self._disabled_models.add((provider, model))
             elif status in {408, 429} or 500 <= status < 600:
                 delay = _retry_delay(response.headers)
                 self._cooldown_until[provider] = (
@@ -539,6 +687,17 @@ class DeepSeekClient:
             atomic_json(debug_dir / f"response_{suffix}", _redact(body, api_key))
             if isinstance(body, dict):
                 attempt["usage"] = numeric_usage(body.get("usage"))
+                usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+                cost = usage.get("cost", body.get("cost"))
+                if _nonnegative_number(cost):
+                    attempt["cost"] = cost
+                if provider == "cloudflare":
+                    neurons = usage.get("neurons", body.get("neurons"))
+                    if _nonnegative_number(neurons):
+                        attempt["neurons"] = neurons
+                if body.get("success") is False or body.get("errors"):
+                    attempt["error_kind"] = "api"
+                    raise ProviderError(f"{provider}: API сообщил ошибку в JSON-ответе")
             if paid and self.blocked:
                 raise PaidCallsBlocked(self.blocked)
             if not 200 <= status < 300:
@@ -573,6 +732,12 @@ class DeepSeekClient:
             if not isinstance(content, str) or not content.strip():
                 raise ProviderError(f"{provider}: пустой content")
             try:
+                # Только целый Markdown JSON-блок Requesty; произвольный текст
+                # вокруг объекта и reasoning никогда не разбираются как результат.
+                if provider == "requesty":
+                    fenced = re.fullmatch(r"\s*```(?:json)?\s*\n(.*?)\n```\s*", content, re.DOTALL)
+                    if fenced:
+                        content = fenced[1]
                 data = json.loads(content)
             except ValueError as error:
                 raise ProviderError(f"{provider}: content не является валидным JSON") from error
@@ -620,18 +785,35 @@ def numeric_usage(value):
     result = {key: value[key] for key in (
         "prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens",
     ) if type(value.get(key)) is int and value[key] >= 0}
+    details = value.get("completion_tokens_details")
+    reasoning = details.get("reasoning_tokens") if isinstance(details, dict) else None
+    if type(reasoning) is not int:
+        reasoning = value.get("reasoning_tokens")
+    if type(reasoning) is int and reasoning >= 0:
+        result["reasoning_tokens"] = reasoning
     return result or None
+
+
+def _nonnegative_number(value):
+    return type(value) in {int, float} and math.isfinite(value) and value >= 0
+
+
+def _zero_price(value):
+    try:
+        return not isinstance(value, bool) and value is not None and math.isfinite(float(value)) and float(value) == 0
+    except (ValueError, TypeError):
+        return False
 
 
 def usage_summary(attempts):
     """Суммировать известные токены и посчитать попытки с неполным usage.
 
     При неизвестных данных суммы отражают только доступные поля, а
-    unknown_usage_attempts показывает неполноту. Стоимость остаётся None:
-    отсутствие usage или тарифа не превращается в нулевую стоимость.
+    unknown_usage_attempts показывает неполноту. Неизвестные стоимость и
+    счётчики не превращаются в нулевые. Neurons учитываются отдельно от USD.
     """
     known = [u for a in attempts if (u := numeric_usage(a.get("usage"))) is not None]
-    return {
+    result = {
         "prompt_tokens": sum(u.get("prompt_tokens", 0) for u in known),
         "completion_tokens": sum(u.get("completion_tokens", 0) for u in known),
         "total_tokens": sum(u.get("total_tokens", 0) for u in known),
@@ -640,3 +822,17 @@ def usage_summary(attempts):
         ),
         "cost": None,
     }
+    if attempts:
+        for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            if not any(key in u for u in known):
+                result[key] = None
+    for key in ("reasoning_tokens", "neurons", "cost"):
+        values = [a.get(key) if key != "reasoning_tokens" else (a.get("usage") or {}).get(key) for a in attempts]
+        known_values = [v for v in values if _nonnegative_number(v)]
+        if known_values:
+            result[key] = sum(known_values)
+            result[f"unknown_{key}_attempts"] = len(values) - len(known_values)
+            if key == "cost" and len(known_values) != len(values):
+                result["known_cost"] = result["cost"]
+                result["cost"] = None
+    return result

@@ -266,19 +266,22 @@ def provider_statistics(base):
             ),
             "error_reasons": dict(errors),
         }
+        summary["transports"] = dict(Counter(r.get("transport", "unknown") for r in rows))
         summary["success_percent"] = round(summary["success"] * 100 / len(rows), 2)
         for field in (
             "seconds",
             "prompt_tokens",
             "completion_tokens",
             "total_tokens",
+            "reasoning_tokens",
+            "neurons",
             "cost",
         ):
             values = []
             for row in rows:
                 usage = row.get("usage") if isinstance(row.get("usage"), dict) else {}
                 value = (
-                    row.get(field) if field in {"seconds", "cost"} else usage.get(field)
+                    row.get(field) if field in {"seconds", "cost", "neurons"} else usage.get(field)
                 )
                 if field == "cost" and value is None:
                     value = usage.get("cost")
@@ -320,11 +323,14 @@ def show_providers(base):
             ("Известные входные токены", "prompt_tokens"),
             ("Известные выходные токены", "completion_tokens"),
             ("Известные всего токены", "total_tokens"),
-            ("Известная стоимость", "cost"),
+            ("Reasoning tokens (часть выходных)", "reasoning_tokens"),
+            ("Cloudflare Neurons", "neurons"),
+            ("Известная стоимость USD", "cost"),
         ):
             print(
                 f"  {label}: {show_value(data[field])}; без измерения: {data[f'unknown_{field}']}"
             )
+        print(f"  Транспорт: {data['transports']}")
         print(f"  Неизвестный/неполный usage: {data['unknown_usage']}")
         reasons = {
             k: data["error_reasons"].get(k, 0)
@@ -593,12 +599,12 @@ def variant_states(base):
     return result, issues
 
 
-def next_variants(base):
-    """Первые пять NOT_STARTED; каталог всегда читается с local_only=True."""
+def next_variants(base, *, limit=5):
+    """До limit первых NOT_STARTED; каталог читается с local_only=True."""
     states, issues = variant_states(base)
     if issues:
         raise ValueError("История запусков неполна: " + "; ".join(issues))
-    return [s for s in states if s["status"] == "NOT_STARTED"][:5]
+    return [s for s in states if s["status"] == "NOT_STARTED"][:limit]
 
 
 def show_variants(rows):

@@ -30,7 +30,7 @@ BASE_DIR = PROJECT_ROOT
 INPUT_DIR = BASE_DIR / "input"
 
 
-def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False, no_ai=False):
+def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False, no_ai=False, free_only=False):
     """Обработать один вариант через общий изолированный поток.
 
     Args:
@@ -47,7 +47,7 @@ def main(page_url=DEFAULT_PAGE_URL, *, fresh_ai=False, local_only=False, no_ai=F
     from .pipeline import run_batch
     from .context import VariantContext
     return run_batch(BASE_DIR, [VariantContext.from_url(page_url, BASE_DIR)],
-                     fresh_ai=fresh_ai, local_only=local_only, no_ai=no_ai)
+                     fresh_ai=fresh_ai, local_only=local_only, no_ai=no_ai, free_only=free_only)
 
 
 def build_argument_parser():
@@ -66,6 +66,7 @@ def build_argument_parser():
     parser.add_argument("--fresh-ai", action="store_true", help="Изолированные новые AI-кэши, прежние сохраняются")
     parser.add_argument("--local-only", action="store_true", help="Использовать только проверенные локальные исходники")
     parser.add_argument("--no-ai", action="store_true", help="Запретить любые HTTP-запросы к AI-провайдерам; использовать только совместимые кэши")
+    parser.add_argument("--free-only", action="store_true", help="Запретить платный fallback; Cloudflare требует подтверждённый Workers Free")
     parser.add_argument("--max-variants", type=int, default=5, help="Предохранитель размера платного пакета (по умолчанию 5)")
     return parser
 
@@ -99,7 +100,7 @@ def cli(argv=None):
         if args.max_variants <= 0 or len(contexts) > args.max_variants:
             raise ValueError("Размер пакета превышает --max-variants; сначала проверьте --plan")
         result = run_batch(BASE_DIR, contexts, fresh_ai=args.fresh_ai,
-                           local_only=args.local_only, no_ai=args.no_ai,
+                           local_only=args.local_only, no_ai=args.no_ai, free_only=args.free_only,
                            resume_from=args.resume)
         return {"SUCCESS": 0, "NEEDS_REVIEW": 2, "FAILED": 1}[result["status"]]
     except KeyboardInterrupt:

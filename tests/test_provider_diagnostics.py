@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 import requests
-
 import test_pipeline as fixtures
 import test_provider as wire
+
 from alexlarin_parser import pipeline, provider
 
 
@@ -57,6 +57,8 @@ def test_pipeline_error_keeps_http_failure_and_each_configuration_skip(project, 
         ("nvidia-nim", "SKIPPED", "configuration"),
         ("groq", "SKIPPED", "configuration"),
         ("openrouter", "SKIPPED", "configuration"),
+        *([("requesty", "SKIPPED", "configuration"), ("cloudflare", "SKIPPED", "configuration")]
+          if stage == "classification" else []),
         ("deepseek-direct", "SKIPPED", "configuration"),
     ]
     assert diagnostics[0]["http_status"] == 503 and diagnostics[0]["attempt"] >= 1
@@ -92,8 +94,9 @@ def test_final_error_collects_timeout_http_validation_and_paid_block(tmp_path, m
     message = str(failure.value)
     assert all(fragment in message for fragment in (stage, "503", "ReadTimeout", "проверку схемы", "401"))
     assert "private-request-details" not in message and "test-OPENROUTER" not in message
-    assert [d["kind"] for d in client.provider_diagnostics] == ["http", "timeout", "configuration", "validation", "http"]
-    assert all(d["status"] == "FAILED" for d in client.provider_diagnostics if d["provider"] != "groq")
+    assert [d["kind"] for d in client.provider_diagnostics] == ["http", "timeout", "configuration", "validation",
+        *(["configuration", "configuration"] if stage == "classification" else []), "http"]
+    assert all(d["status"] == "FAILED" for d in client.provider_diagnostics if d["provider"] not in {"groq", "requesty", "cloudflare"})
     assert len(session.calls) == client.counter.total == len(client.attempts) == 4
 
 
@@ -119,7 +122,7 @@ def test_skips_explain_reason_without_counting_http_or_reusing_previous_stage(tm
     with pytest.raises(provider.ProviderError) as failure:
         client.request_json(wire.MESSAGES, stage="classification", debug_dir=tmp_path / "second")
     events = client.provider_diagnostics[offset:]
-    assert len(events) == 5 and all(event["stage"] == "classification" for event in events)
+    assert len(events) == 7 and all(event["stage"] == "classification" for event in events)
     assert events[0]["kind"] == blocker and events[0]["status"] == "SKIPPED"
     assert ("RPD" if blocker == "quota" else "cooldown" if blocker == "cooldown" else "403") in events[0]["reason"]
     assert "classification" in str(failure.value) and "ocr" not in str(failure.value)

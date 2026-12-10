@@ -174,6 +174,7 @@ def main() -> int:
         env={**os.environ,
              "DEEPSEEK_API_KEY": "", "GEMINI_API_KEY": "", "NVIDIA_API_KEY": "",
              "GROQ_API_KEY": "", "OPENROUTER_API_KEY": "", "OPEN_ROUTER_API_KEY": "",
+             "REQUESTY_API_KEY": "", "CLOUDFLARE_API_TOKEN": "",
              "PYTHONDONTWRITEBYTECODE": "1"},
     )
 

@@ -7,6 +7,7 @@ from pathlib import Path
 from alexlarin_parser import control_reports
 
 ROOT = Path(__file__).resolve().parent
+MAX_VARIANTS = 10
 
 
 def run_parser(*args: str) -> int:
@@ -54,7 +55,7 @@ def _read_int(prompt: str) -> int | None:
 
 
 def get_range() -> tuple[int, int]:
-    """Запрашивает диапазон из 1–5 вариантов."""
+    """Запрашивает диапазон из 1–10 вариантов."""
 
     start = _read_int("Начальный вариант: ")
     if start is None:
@@ -66,19 +67,19 @@ def get_range() -> tuple[int, int]:
     if not 1 <= start <= end <= 551:
         raise ValueError("Допустимы варианты от 1 до 551")
 
-    if end - start + 1 > 5:
-        raise ValueError("За один запуск допускается не более 5 вариантов")
+    if end - start + 1 > MAX_VARIANTS:
+        raise ValueError(f"За один запуск допускается не более {MAX_VARIANTS} вариантов")
 
     return start, end
 
 
 def process_next_variants() -> int | None:
     """Показать локальный выбор и запустить CLI только после явного согласия."""
-    selected = control_reports.next_variants(ROOT)
+    selected = control_reports.next_variants(ROOT, limit=MAX_VARIANTS)
     control_reports.show_variants(selected)
     if not selected:
         return None
-    print(f"Выбрано вариантов: {len(selected)} (максимум 5).")
+    print(f"Выбрано вариантов: {len(selected)} (максимум {MAX_VARIANTS}).")
     print("Возможны AI-запросы, включая платный DeepSeek.")
     confirmation = input("Начать обработку? Введите да/yes: ").strip().lower()
     if confirmation not in {"да", "yes"}:
@@ -108,8 +109,9 @@ MENU = """
 10. Показать общий прогресс
 
 АВТОМАТИЗАЦИЯ
-11. Найти следующие 5 необработанных вариантов
-12. Обработать следующие 5 необработанных вариантов
+11. Найти следующие 10 необработанных вариантов
+12. Обработать следующие 10 необработанных вариантов
+13. Проверить AI-модель (один бесплатный запрос)
 
  0. Выход
 ==================================================
@@ -174,7 +176,22 @@ def main() -> None:
                     print("Файл манифеста не найден")
                     continue
 
-                run_parser("--resume", str(manifest_path))
+                run_parser("--resume", str(manifest_path), "--max-variants", str(MAX_VARIANTS))
+
+            elif choice == "13":
+                from alexlarin_parser.provider_diagnostics import (
+                    check_model,
+                    show_check,
+                )
+                name = input("Провайдер (gemini/nvidia-nim/groq/openrouter/requesty/cloudflare): ").strip()
+                if name not in {"gemini", "nvidia-nim", "groq", "openrouter", "requesty", "cloudflare"}:
+                    print("Неизвестный бесплатный провайдер")
+                    continue
+                stage = input("Этап (ocr/classification, Enter = classification): ").strip() or "classification"
+                try:
+                    show_check(check_model(ROOT, name, stage))
+                except (OSError, ValueError) as error:
+                    print(f"Проверка недоступна: {error}")
 
             elif choice in {"6", "7", "8", "9", "10", "11", "12"}:
                 try:
@@ -187,7 +204,7 @@ def main() -> None:
                         control_reports.show_progress(ROOT, status=status)
                     elif choice == "11":
                         control_reports.show_variants(
-                            control_reports.next_variants(ROOT)
+                            control_reports.next_variants(ROOT, limit=MAX_VARIANTS)
                         )
                     else:
                         process_next_variants()

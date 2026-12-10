@@ -305,6 +305,7 @@ def _run_variant(base_dir, context, state, client, *, run_id, report_dir,
     """Ограничить ошибку одним вариантом и вернуть общий блокер платных вызовов."""
     started, attempt_offset = time.monotonic(), len(client.attempts)
     diagnostic_offset = len(getattr(client, "provider_diagnostics", []))
+    metadata_offset = len(getattr(client, "metadata_attempts", []))
     ocr_before, classification_before = client.counter.ocr, client.counter.classification
     downloads_before = context.download_count
     run_debug = context.debug_dir / "runs" / run_id
@@ -332,6 +333,7 @@ def _run_variant(base_dir, context, state, client, *, run_id, report_dir,
         # Срез включает timeout и отклонённые ответы, не только успешные результаты.
         attempts = client.attempts[attempt_offset:]
         state["attempts"] = attempts
+        state["metadata_attempts"] = getattr(client, "metadata_attempts", [])[metadata_offset:]
         state["provider_diagnostics"] = getattr(client, "provider_diagnostics", [])[diagnostic_offset:]
         state["usage"] = usage_summary(attempts)
         state["ocr_calls"] = client.counter.ocr - ocr_before
@@ -360,7 +362,7 @@ def _complete_report(report, started):
 
 
 def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=False,
-              no_ai=False, resume_from=None):
+              no_ai=False, free_only=False, resume_from=None):
     """Последовательно обработать варианты и вернуть итоговый отчёт с его путём.
 
     Переданный client принадлежит вызывающему коду; созданный здесь клиент
@@ -401,10 +403,12 @@ def run_batch(base_dir, contexts, *, client=None, fresh_ai=False, local_only=Fal
 
     save()
     owned_client = client is None
-    client = client or DeepSeekClient(DeepSeekSettings.from_env(base_dir, no_ai=no_ai))
+    client = client or DeepSeekClient(DeepSeekSettings.from_env(base_dir, no_ai=no_ai, free_only=free_only))
+    report["free_only"] = free_only or client.settings.free_only
     original_settings = client.settings
-    if no_ai:
-        client.settings = replace(client.settings, no_ai=True)
+    if no_ai or free_only:
+        client.settings = replace(client.settings, no_ai=no_ai or client.settings.no_ai,
+                                  free_only=free_only or client.settings.free_only)
     if client.settings.free_providers:
         report["provider"] = "fallback-chain"
     blocked = None
