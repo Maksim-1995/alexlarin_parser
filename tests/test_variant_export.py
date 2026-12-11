@@ -440,6 +440,23 @@ def test_same_xref_with_two_orientations_gets_two_correct_task_images_and_keeps_
     assert len(manifest) == 2 and not warnings
 
 
+def test_multipart_figure_files_follow_visual_reading_order(tmp_path):
+    path = tmp_path / "multipart.pdf"
+    with pymupdf.open() as document:
+        page = document.new_page(width=300, height=300)
+        bottom = page.insert_image((50, 180, 150, 240), stream=picture((1, 0, 0)))
+        top = page.insert_image((50, 40, 150, 100), stream=picture((0, 1, 0)))
+        assert bottom < top
+        document.save(path)
+    anchors = {1: [{"source_label": "B1", "x": 30, "y": 30}]}
+    actual, warnings, manifest = extract_variant_images(
+        path, [{"source_label": "B1", "page_numbers": [1]}], tmp_path / "images", positions=anchors,
+    )
+    assert actual["B1"] == [f"image_{top}.png", f"image_{bottom}.png"]
+    assert [item["image_name"] for item in manifest] == [f"image_{bottom}.png", f"image_{top}.png"]
+    assert not warnings
+
+
 def test_geometric_b1_inside_later_task_does_not_create_false_column_or_steal_images(tmp_path):
     path = tmp_path / "geometric-label.pdf"
     with pymupdf.open() as document:

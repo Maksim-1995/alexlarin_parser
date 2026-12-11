@@ -299,4 +299,16 @@ def extract_variant_images(pdf_path, tasks, images_dir, *, positions=None, exclu
                 manifest.append({"source_label": label, "page_number": page_number,
                                  "image_name": name, "rect": list(clip), "kind": "vector"})
                 warnings.append(f"{label}, страница {page_number}: проверьте границы векторного рисунка {name}")
+    # XObject перечисляются в порядке ресурсов/потока, а не чтения. Для рисунка
+    # из нескольких частей (например, горизонтальных полос графика) порядок
+    # файлов в image_name должен повторять видимое расположение: сверху вниз,
+    # затем слева направо. Одинаковые имена внутри задачи уже удалены.
+    placement_order = {}
+    for item in manifest:
+        placement_order.setdefault(
+            (item["source_label"], item["image_name"]),
+            (item["page_number"], item["rect"][1], item["rect"][0]),
+        )
+    for label, names in by_label.items():
+        names.sort(key=lambda name: placement_order.get((label, name), (0, 0, 0)))
     return by_label, warnings, manifest

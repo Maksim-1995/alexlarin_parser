@@ -1,0 +1,119 @@
+{
+  "version": 4,
+  "variant_key": "ege_2014_trvar65",
+  "source_url": "https://alexlarin.net/ege/2014/trvar65.html",
+  "pdf_sha256": "cac1cc9affd0fb32fa1b69d2a98907091ad63b9c821f8c87d6876e32f90b9fed",
+  "corrections": [
+    {
+      "source_label": "B12",
+      "field": "condition",
+      "old": "Некотороя компания продает свою продукцию по цене $p = 500$ руб. за единицу, переменные затраты на производство одной единицы продукции составляют $v = 300$ руб., постоянные расходы предприятия $f = 700000$ руб. в",
+      "new": "Некоторая компания продает свою продукцию по цене $p = 500$ руб. за единицу, переменные затраты на производство одной единицы продукции составляют $v = 300$ руб., постоянные расходы предприятия $f = 700000$ руб. в месяц. Месячная операционная прибыль предприятия (в рублях) вычисляется по формуле $\\pi(q)=q(p-v)-f$. Определите месячный объём производства $q$ (единиц продукции), при котором месячная операционная прибыль предприятия будет равна $300000$ руб.",
+      "reason": "Страница 2 обрывается на слове «в»; продолжение находится на странице 3: «месяц. Месячная операционная прибыль…». Восстановлены продолжение, формула и вопрос; исправлена опечатка «Некотороя» → «Некоторая» по исходному PDF.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "reports/success_65/evidence/v65_page-2.png",
+        "reports/success_65/evidence/v65_page-3.png"
+      ],
+      "method": "manual-source-transcription, 2026-12-11"
+    },
+    {
+      "source_label": "C6",
+      "field": "answer",
+      "old": "",
+      "new": "а) У 1-го гнома — $\\frac{4}{9}$ л, у 2-го — $\\frac{5}{9}$ л, у 3-го и 4-го — по $\\frac{1}{2}$ л;\nб) у 1-го — $\\frac{8}{13}$ л, у остальных — по $\\frac{6}{13}$ л.",
+      "reason": "В сохранённом HTML этого варианта после таблицы B1–B15 опубликован разбор C6 с итоговым ответом; в PNG только C1–C5. Ответ перенесён по публикации, собственное решение не генерировалось.",
+      "evidence": [
+        "https://alexlarin.net/ege/2014/trvar65.html",
+        "input/variants/ege_2014_trvar65/source/trvar65.html",
+        "reports/success_65/evidence/v65_html_text.txt",
+        "reports/success_65/evidence/v65_answers.png"
+      ],
+      "method": "published-source-transcription"
+    },
+    {
+      "source_label": "B6",
+      "field": "topics_id",
+      "old": 597,
+      "new": 596,
+      "reason": "Погода следующего дня зависит от погоды сегодня, поэтому события не являются независимыми. Лист 597 «независимые события» неверен; подходящий лист 596 — условная вероятность. Тот же вариант задачи в trvar43 размечен как T596.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "reports/success_65/evidence/v65_page-2.png",
+        "output/ege_2014_trvar43/tasks.xlsx",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    },
+    {
+      "source_label": "B12",
+      "field": "exams_id",
+      "old": 125,
+      "new": 124,
+      "reason": "После подстановки p−v=200 прибыль линейна по q: 200q−700000=300000. E124 «Линейные уравнения и неравенства» точнее E125 о квадратных и степенных уравнениях.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "reports/success_65/evidence/v65_page-3.png",
+        "output/ege_2015_trvar98/tasks.xlsx",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    },
+    {
+      "source_label": "B12",
+      "field": "topics_id",
+      "old": 476,
+      "new": 24,
+      "reason": "Требуется решить линейное уравнение относительно q, а не неравенство в текстовой задаче. Лист 24 «Линейные уравнения с одной переменной» точнее T476; аналогичная задача trvar98 размечена как T24.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "reports/success_65/evidence/v65_page-3.png",
+        "output/ege_2015_trvar98/tasks.xlsx",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    },
+    {
+      "source_label": "C5",
+      "field": "topics_id",
+      "old": 450,
+      "new": "Неравенства с модулем и параметром: число целочисленных решений",
+      "reason": "Параметр a входит под модуль, и требуется найти значения параметра, при которых число целочисленных решений максимально. T450 описывает неравенства с модулем без параметра; подходящего конечного листа в справочнике нет.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "reports/success_65/evidence/v65_page-3.png",
+        "data/exams.csv",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    },
+    {
+      "source_label": "C6",
+      "field": "exams_id",
+      "old": 131,
+      "new": 268,
+      "reason": "C6 — сюжетная задача про гномов, а не задача с прикладным содержанием части B. E131 относится к ветке B12–B15; в других вариантах C6 размечается листьями E265–E268, ближайший из них — E268 «Сюжетные задачи».",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "output/ege_2014_trvar57/tasks.xlsx",
+        "output/ege_2014_trvar76/tasks.xlsx",
+        "data/exams.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    },
+    {
+      "source_label": "C6",
+      "field": "topics_id",
+      "old": 28,
+      "new": 18,
+      "reason": "В задаче переливают доли молока, а ответы выражены дробями. Лист 18 «Текстовые арифметические задачи с использованием дробей» точнее T28; аналогичная задача с переливанием в trvar68 размечена как T18.",
+      "evidence": [
+        "input/variants/ege_2014_trvar65/source/trvar65.pdf",
+        "output/ege_2014_trvar68/tasks.xlsx",
+        "data/topics.csv"
+      ],
+      "method": "manual-source-and-full-catalogue-review, 2026-12-11"
+    }
+  ]
+}
