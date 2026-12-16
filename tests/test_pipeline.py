@@ -847,3 +847,27 @@ def test_ocr_warning_resolution_requires_matching_review_and_evidence(project, p
         assert state['status'] == 'NEEDS_REVIEW'
         assert all(w in state['warnings'] for w in warnings)
         assert not state['resolved_warnings']
+
+
+def test_selection_new_variants():
+    assert pipeline.parse_selection("552-557") == list(range(552, 558))
+    with pytest.raises(ValueError, match="повтор"):
+        pipeline.parse_selection("552-557,557")
+    for value in ("0", "558"):
+        with pytest.raises(ValueError, match="от 1 до 557"):
+            pipeline.parse_selection(value)
+
+
+def test_new_variant_refreshes_old_catalogue_only_online(tmp_path, monkeypatch):
+    path = tmp_path / "input/catalogue/trvar.html"
+    path.parent.mkdir(parents=True)
+    old = b'<a href="ege/2026/trvar552.html">552</a>'
+    path.write_bytes(old)
+    download = Mock(return_value=old + b'<a href="ege/2026/trvar557.html">557</a>')
+    monkeypatch.setattr("alexlarin_parser.sources.catalogue.downloader.download_bytes", download)
+    with pytest.raises(ValueError, match="557"):
+        pipeline.selected_contexts(tmp_path, numbers=[557], local_only=True)
+    download.assert_not_called()
+    assert pipeline.selected_contexts(tmp_path, numbers=[557])[0].number == 557
+    assert pipeline.selected_contexts(tmp_path, numbers=[557])[0].number == 557
+    download.assert_called_once()

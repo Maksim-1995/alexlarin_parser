@@ -29,7 +29,7 @@ def parse_selection(value):
     """Разобрать список ``1,2,3`` или диапазон ``1-5`` с сохранением порядка.
 
     Raises:
-        ValueError: Формат неверен, номера повторяются или выходят за 1–551.
+        ValueError: Формат неверен, номера повторяются или выходят за 1–557.
     """
     numbers = []
     for part in value.split(","):
@@ -40,13 +40,15 @@ def parse_selection(value):
             first, last = map(int, bounds)
             if first > last:
                 raise ValueError("Диапазон должен возрастать")
-            numbers.extend(range(first, last + 1))
         elif part.strip().isdigit():
-            numbers.append(int(part.strip()))
+            first = last = int(part.strip())
         else:
             raise ValueError("Диапазон: 1-5 либо 1,2,3,4,5")
-    if not numbers or any(n <= 0 or n > 551 for n in numbers) or len(set(numbers)) != len(numbers):
-        raise ValueError("Нужны уникальные основные номера от 1 до 551")
+        if first < 1 or last > 557:
+            raise ValueError("Основные номера должны быть от 1 до 557")
+        numbers.extend(range(first, last + 1))
+    if len(set(numbers)) != len(numbers):
+        raise ValueError("Номера вариантов не должны повторяться")
     return numbers
 
 
@@ -84,7 +86,7 @@ def selected_contexts(base_dir, *, numbers=None, url=None, resume=None, local_on
         return contexts
     if url:
         return [VariantContext.from_url(url, base_dir)]
-    catalogue = load_catalogue(base_dir, local_only=local_only)
+    catalogue = load_catalogue(base_dir, local_only=local_only, numbers=numbers)
     return [VariantContext.from_url(row["source_url"], base_dir)
             for row in select_variants(numbers or [1, 2, 3, 4, 5], catalogue)]
 

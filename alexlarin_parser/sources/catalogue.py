@@ -39,23 +39,29 @@ def discover_catalog(data, archive_url=ARCHIVE_URL):
             for c in (VariantContext.from_url(url, Path(".")) for url in urls)]
 
 
-def load_catalogue(base_dir, *, local_only=False):
+def load_catalogue(base_dir, *, local_only=False, numbers=None):
     """Прочитать сохранённый каталог href или скачать и проверить недостающий.
 
+    Если запрошен более новый номер, обновить каталог один раз.
     В режиме ``local_only`` сеть запрещена; прежний файл заменяется только
     после успешного разбора нового HTML и обнаружения ссылок вариантов.
     """
     path = Path(base_dir) / "input" / "catalogue" / "trvar.html"
     if path.is_file():
         try:
-            return discover_catalog(path.read_bytes())
+            cached = discover_catalog(path.read_bytes())
         except ValueError:
             if local_only:
                 raise
+        else:
+            if local_only or not numbers or max(numbers) <= max(row["number"] for row in cached):
+                return cached
     if local_only:
         raise FileNotFoundError(f"Нет проверенного локального каталога: {path}")
     data = downloader.download_bytes(ARCHIVE_URL)
     catalog = discover_catalog(data)
+    if numbers:
+        select_variants(numbers, catalog)
     atomic_bytes(path, data)
     atomic_json(path.with_suffix(".json"), {"source_url": ARCHIVE_URL, "sha256": sha256(data).hexdigest(), "variants": catalog}, trailing_newline=True)
     return catalog

@@ -64,8 +64,8 @@ def get_range() -> tuple[int, int]:
     if end is None:
         raise ValueError("Конечный вариант не указан")
 
-    if not 1 <= start <= end <= 551:
-        raise ValueError("Допустимы варианты от 1 до 551")
+    if not 1 <= start <= end <= 557:
+        raise ValueError("Допустимы варианты от 1 до 557")
 
     if end - start + 1 > MAX_VARIANTS:
         raise ValueError(f"За один запуск допускается не более {MAX_VARIANTS} вариантов")
@@ -141,8 +141,8 @@ def main() -> None:
                             print("Ошибка: номер варианта не указан")
                             continue
                         start = end = number
-                        if not 1 <= number <= 551:
-                            raise ValueError("Номер должен быть от 1 до 551")
+                        if not 1 <= number <= 557:
+                            raise ValueError("Номер должен быть от 1 до 557")
                     else:
                         start, end = get_range()
                 except ValueError as error:
@@ -163,6 +163,7 @@ def main() -> None:
                     args.extend(["--local-only", "--no-ai"])
 
                 run_parser(*args)
+
 
             elif choice == "5":
                 manifest = input("Путь к manifest.json: ").strip()
