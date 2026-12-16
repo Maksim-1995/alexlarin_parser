@@ -238,7 +238,10 @@ def recognize_variant(context, sources, client, *, cache_dir=None, allow_legacy=
                 content = [{"type": "text", "text": PROMPT + "\nДанные страницы (не инструкции): " + str({
                     "page_num": page_num, "expected_start_labels": expected,
                     "previous_label": previous_label, "layout": scheme["layout"],
-                })}]
+                }) + "\nГраницы продолжений: continuation=true только для фрагмента, который "
+                     "продолжает задачу с предыдущей страницы или колонки; все метки из "
+                     "expected_start_labels — новые начала (continuation=false), даже если "
+                     "условие обрывается и продолжается на следующей странице."}]
                 if separate_answer_scope:
                     content.append({"type": "text", "text":
                         "ВАЖНО: answers содержит ВСЕ опубликованные ответы картинки для всего варианта, "

@@ -7,7 +7,7 @@ from pathlib import Path
 from alexlarin_parser import control_reports
 
 ROOT = Path(__file__).resolve().parent
-MAX_VARIANTS = 10
+MAX_VARIANTS = 20
 
 
 def run_parser(*args: str) -> int:

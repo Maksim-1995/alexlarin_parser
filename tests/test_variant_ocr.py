@@ -108,6 +108,15 @@ def test_cold_pages_then_zero_calls_and_b1_c1_have_distinct_numbers(context, sou
     assert len(client.calls) == 2
 
 
+def test_ocr_request_separates_new_page_label_from_cross_page_continuation(context, sources, client):
+    """№94: метка внизу страницы — новое начало, даже если текст продолжается дальше."""
+    recognize(context, sources, client)
+    request = client.calls[0]["messages"][0]["content"][0]["text"]
+    assert "continuation=true только для фрагмента" in request
+    assert "все метки из expected_start_labels — новые начала" in request
+    assert "continuation=false" in request
+
+
 @pytest.mark.parametrize("location", ["root", "fragment", "both"])
 def test_extra_keys_are_ignored_before_assembly_and_cache_round_trip(context, sources, client, location):
     response = client.responses[1]

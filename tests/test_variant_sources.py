@@ -169,6 +169,40 @@ def test_exam_year_range_uses_end_year_with_unicode_dashes(tmp_path, monkeypatch
             inspect_pdf(b"%PDF-test", context)
 
 
+def test_confirmed_pdf_year_typo_requires_exact_url_variant_hash_and_year(tmp_path, monkeypatch):
+    context = VariantContext.from_url("https://alexlarin.net/ege/2015/trvar81.html", tmp_path)
+    header = "Единый\u00a0государственный\u00a0экзамен, 2014\u00a0г.\nТренировочный\u00a0вариант\u00a0№\u00a081"
+    page = SimpleNamespace(
+        rect=pymupdf.Rect(0, 0, 595, 842), rotation_matrix=pymupdf.Matrix(1, 1),
+        get_text=lambda kind=None: [] if kind == "words" else header,
+    )
+    class Document:
+        def __len__(self):
+            return 1
+        def __iter__(self):
+            return iter([page])
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+    monkeypatch.setattr(source_parsing.pymupdf, "open", lambda **kwargs: Document())
+    data = b"%PDF-test"
+    monkeypatch.setattr(source_parsing, "PDF_YEAR_ERRATA", {
+        context.source_url: {
+            "variant_key": context.variant_key,
+            "pdf_sha256": source_parsing.sha256(data).hexdigest(),
+            "printed_year": 2014,
+        }
+    })
+    result = inspect_pdf(data, context)
+    assert any("2014" in warning and "SHA-256" in warning for warning in result["warnings"])
+    with pytest.raises(ValueError, match="другому году"):
+        inspect_pdf(b"%PDF-other", context)
+    other = VariantContext.from_url("https://alexlarin.net/ege/2016/trvar81.html", tmp_path)
+    with pytest.raises(ValueError, match="другому году"):
+        inspect_pdf(data, other)
+
+
 def test_continuation_label_is_one_main_identity_across_pages(tmp_path):
     context = VariantContext.from_url("https://alexlarin.net/ege/2013/trvar1.html", tmp_path)
     with pymupdf.open() as document:
@@ -192,6 +226,63 @@ def test_split_label_across_pdf_blocks_uses_visual_adjacency_and_ignores_formula
     positions = task_positions(page)
     assert [p["source_label"] for p in positions] == ["B3", "B8"]
     assert positions[1]["original_label"] == "B8"
+
+
+def test_numeric_condition_ending_with_period_is_not_task_label():
+    from types import SimpleNamespace
+    # №82: «основание равно 408.» в колонке меток набрано шрифтом условия.
+    words = [
+        (438, 37, 451, 53, "7.", 1, 0, 0),
+        (438, 56, 458, 67, "408.", 2, 1, 0),
+        (438, 263, 451, 280, "8.", 3, 0, 0),
+    ]
+    page = SimpleNamespace(get_text=lambda kind: words, rotation_matrix=pymupdf.Matrix(1, 1))
+    assert [p["source_label"] for p in task_positions(page)] == ["7", "8"]
+
+
+def test_numeric_label_font_height_filters_condition_numbers():
+    from types import SimpleNamespace
+    # №84/85/91: цифры условий другого размера (10/20/12.7 pt) не метки задач.
+    words = [
+        (438, 37, 451, 53, "7.", 1, 0, 0),
+        (438, 59, 446, 69, "5.", 2, 0, 0),
+        (166, 401, 179, 411, "16.", 3, 0, 0),
+        (221, 468, 236, 488, "12.", 4, 0, 0),
+        (438, 108, 451, 124, "8.", 5, 0, 0),
+        (438, 263, 451, 279, "9.", 6, 0, 0),
+    ]
+    page = SimpleNamespace(get_text=lambda kind: words, rotation_matrix=pymupdf.Matrix(1, 1))
+    assert [p["source_label"] for p in task_positions(page)] == ["7", "8", "9"]
+
+
+def test_split_letter_sentence_with_day_is_not_label_and_keeps_numeric_tasks():
+    from types import SimpleNamespace
+    # №94: «с 30 апреля» в колонке меток не должна склеиваться в C30.
+    words = [
+        (438, 156, 446, 169, "1.", 16, 1, 0),
+        (438, 230, 446, 243, "2.", 16, 7, 0),
+        (438, 242, 443, 255, "с", 16, 8, 0),
+        (446, 242, 456, 255, "30", 16, 8, 1),
+        (459, 242, 490, 255, "апреля", 16, 8, 2),
+    ]
+    page = SimpleNamespace(get_text=lambda kind: words, rotation_matrix=pymupdf.Matrix(1, 1))
+    assert [p["source_label"] for p in task_positions(page)] == ["1", "2"]
+
+
+def test_bare_numeric_labels_allowed_only_in_confirmed_label_column():
+    from types import SimpleNamespace
+    # №99: у задач 5 и 7 точка потеряна, но они стоят в колонке меток тем же шрифтом.
+    words = [
+        (28, 337, 41, 351, "3.", 1, 0, 0),
+        (28, 343, 36, 357, "5", 2, 0, 0),
+        (28, 426, 41, 440, "6.", 3, 0, 0),
+        (28, 481, 36, 495, "7", 4, 0, 0),
+        (28, 510, 41, 524, "8.", 5, 0, 0),
+        (400, 343, 408, 357, "10", 6, 0, 0),
+        (28, 550, 36, 560, "9", 7, 0, 0),
+    ]
+    page = SimpleNamespace(get_text=lambda kind: words, rotation_matrix=pymupdf.Matrix(1, 1))
+    assert [p["source_label"] for p in task_positions(page)] == ["3", "5", "6", "7", "8"]
 
 
 @pytest.mark.parametrize("rotation", [0, 90])

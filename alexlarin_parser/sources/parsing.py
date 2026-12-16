@@ -4,6 +4,8 @@
 содержимое конкретного варианта, но не управляет манифестом или кэшами.
 """
 
+from collections import Counter
+from hashlib import sha256
 from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -18,6 +20,24 @@ from ..context import _canonical_url
 
 
 LABEL_RE = re.compile(r"^([BВCС]?)[ \t]*(\d+)[.)]?$", re.I)
+
+# Подтверждённые оригинальным сайтом опечатки года в шапке PDF.
+# Страницы ege/2015/trvar81.html и trvar82.html озаглавлены «ЕГЭ - 2015»,
+# ссылаются на единственный PDF с верным номером варианта, но в шапке и
+# копирайте PDF напечатан 2014 год (в серии 2015 нумерация начинается с 81).
+# Принимаем такое расхождение только для точных байтов подтверждённого PDF.
+PDF_YEAR_ERRATA = {
+    "https://alexlarin.net/ege/2015/trvar81.html": {
+        "variant_key": "ege_2015_trvar81",
+        "pdf_sha256": "ad8c585625c71af22e20f2428d7c268483326af0889909faeff86fcb97fbe02f",
+        "printed_year": 2014,
+    },
+    "https://alexlarin.net/ege/2015/trvar82.html": {
+        "variant_key": "ege_2015_trvar82",
+        "pdf_sha256": "717ceac818da6ab6d7eefeba0434b372ad7755a84907fce9c98d3292890dc558",
+        "printed_year": 2014,
+    },
+}
 
 
 def normalize_label(label):
@@ -167,14 +187,26 @@ def task_positions(page):
     visible_words = [pymupdf.Rect(*word[:4]) * page.rotation_matrix for word in words]
     whole_labels = [visible_words[index] for index, word in enumerate(words)
                     if word[7] == 0 and re.fullmatch(r"[BВCС]\d+[.)]?", word[4], re.I)]
-    label_columns = [rect.x0 for rect in whole_labels]
+    # Опорную высоту цифровых меток определяем по меткам с точкой, а не по
+    # всем числам страницы: в условиях много цифр другим шрифтом.
+    dotted_numeric = [visible_words[index] for index, word in enumerate(words)
+                      if word[7] == 0 and re.fullmatch(r"\d+\.", word[4])]
+    numeric_heights = Counter(round(rect.height, 1) for rect in dotted_numeric)
+    numeric_label_height = numeric_heights.most_common(1)[0][0] if numeric_heights else None
+    numeric_columns = [rect.x0 for rect in dotted_numeric
+                       if numeric_label_height is not None
+                       and abs(rect.height - numeric_label_height) <= .15 * numeric_label_height]
+    label_columns = [rect.x0 for rect in whole_labels] + numeric_columns
     split_neighbors = {}
     for index, word in enumerate(words):
         if word[7] != 0 or word[4].upper() not in {"B", "В", "C", "С"}:
             continue
         anchor = visible_words[index]
+        # Цифра раздельной метки должна начинать отдельный text block/строку
+        # (word_num == 0), иначе «с 30 апреля» или «В 2030 году» склеятся в метку.
         neighbors = [j for j, other in enumerate(words)
-                     if re.fullmatch(r"\d+[.)]?", other[4])
+                     if other[7] == 0
+                     and re.fullmatch(r"\d+[.)]?", other[4])
                      and -1 <= visible_words[j].x0 - anchor.x1 <= 4
                      and abs((visible_words[j].y0 + visible_words[j].y1)
                              - (anchor.y0 + anchor.y1)) <= 4]
@@ -217,10 +249,23 @@ def task_positions(page):
                 candidate += other[4]
                 joined = pymupdf.Rect(x0, y0, x1, y1) | pymupdf.Rect(*other[:4])
                 x0, y0, x1, y1 = joined
-        # Современная цифровая метка должна иметь точку; иначе цифра формулы
-        # или номер страницы ошибочно становится основной задачей.
-        if not candidate[:1].upper() in {"B", "В", "C", "С"} and not candidate.endswith("."):
-            continue
+        # Современная цифровая метка должна иметь точку; голая цифра
+        # допускается только в подтверждённой колонке меток с тем же шрифтом
+        # (встречается в PDF №99, где точка потеряна в текстовом слое).
+        is_letter_label = candidate[:1].upper() in {"B", "В", "C", "С"}
+        if not is_letter_label:
+            if not (
+                numeric_label_height is not None
+                and abs(visible_words[index].height - numeric_label_height)
+                <= .15 * numeric_label_height
+                and (
+                    re.fullmatch(r"\d+\.", candidate)
+                    or (re.fullmatch(r"\d+", candidate)
+                        and any(abs(visible_words[index].x0 - x) <= 6
+                                for x in numeric_columns))
+                )
+            ):
+                continue
         try:
             label = normalize_label(candidate)
         except ValueError:
@@ -278,8 +323,16 @@ def inspect_pdf(data, context):
             # иначе первая половина диапазона ошибочно считается годом ЕГЭ.
             year = re.search(r"(?:экзамен[,\s]+|ЕГЭ\s*[-–]?\s*)(20\d\d)(?:\s*[-‐‑‒–—−]\s*(20\d\d))?", text, re.I)
             exam_year = int(year[2] or year[1]) if year else None
+            year_warning = None
             if year and exam_year != context.year:
-                raise ValueError("PDF относится к другому году")
+                errata = PDF_YEAR_ERRATA.get(context.source_url)
+                if not (errata
+                        and errata["variant_key"] == context.variant_key
+                        and errata["printed_year"] == exam_year
+                        and errata["pdf_sha256"] == sha256(data).hexdigest()):
+                    raise ValueError("PDF относится к другому году")
+                year_warning = (f"В шапке подтверждённого PDF напечатан {exam_year} год "
+                                f"вместо {context.year}; документ сверен по URL и SHA-256")
             page_positions = [task_positions(page) for page in document]
             page_dimensions = [{"width": page.rect.width, "height": page.rect.height} for page in document]
             printed_labels = [[position["source_label"] for position in positions] for positions in page_positions]
@@ -305,6 +358,8 @@ def inspect_pdf(data, context):
         return ({"": 0, "B": 1, "C": 2}[match[1]], int(match[2]))
     labels.sort(key=order)
     warnings = []
+    if year_warning:
+        warnings.append(year_warning)
     if not number:
         warnings.append("В текстовом слое PDF не подтверждён номер: нужна визуальная проверка")
     if not year:
