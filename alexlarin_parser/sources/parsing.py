@@ -37,6 +37,38 @@ PDF_YEAR_ERRATA = {
         "pdf_sha256": "717ceac818da6ab6d7eefeba0434b372ad7755a84907fce9c98d3292890dc558",
         "printed_year": 2014,
     },
+    # Серия 2020: страницы каталога и PDF подтверждают номер варианта,
+    # но в шапке PDF напечатан 2019 год. Хеши сверены с оригиналами сайта.
+    **{
+        f"https://alexlarin.net/ege/2020/trvar{number}.html": {
+            "variant_key": f"ege_2020_trvar{number}",
+            "pdf_sha256": digest,
+            "printed_year": 2019,
+        }
+        for number, digest in {
+            281: "3cde297ca33f5ed49358194c95cbef510438b61808b88899a6cf58c7b35fd35d",
+            282: "ed799724f0cc99d7c1d76066568200f6ed88bc28b05ae529f977eb8ad3b32f97",
+            283: "f410fb632a1125827649cba57e93e371c6a4693c1694a8efc7bbec064918bee9",
+            284: "52ddfb7ced85ea9e5a755106d45d96d9583ef263c1d9fee16bb483ccbf609d36",
+            285: "49cda671aa83911cb41de8f2f5f00a8b9c3eaf9084ab09cb1b6affd7328ccad3",
+            286: "b75b2b146b1fb620c88616f870c1dafd1cf86b472395963290d435c48ac432f0",
+            287: "7ac203c06e5188b43d259e02be6a03d2f6246bbf5fde470ed875f47ce32aac05",
+            288: "85117f71eb8a404afc6008ff1ff371af0616566f31fcf05d09541cf4e1740cfe",
+            289: "17b4849264287301cd8b45dd5b0ee7cd32fdaeff330867a71b56372b47d7574f",
+            290: "882db9559602bd4da761b1496de3ab86d35c5f0bbeed4c80aa2f1b526b68205a",
+            291: "362e6e074a81e3751511c4259eafbabc44b8e4882b268c2d448940ce19ea2dc0",
+            292: "1723547e0f2f646ff891c587a1783c299c49ba4031bf55668edf1a1d0049d978",
+            293: "2979929d872759c063660564545ea0173fe8f784085f428b41c9c34c97b59399",
+            294: "d9c3689c55d52a5d81b71dac81682ea379b445c9ebc42d123fb2887771de5787",
+        }.items()
+    },
+    # Серия 2026: страница и PDF озаглавлены 522, но в шапке напечатан
+    # 2025 год и двойной номер 522/122. PDF создан в декабре 2025 года.
+    "https://alexlarin.net/ege/2026/trvar522.html": {
+        "variant_key": "ege_2026_trvar522",
+        "pdf_sha256": "a74399589e14f1cad31412ddd9eb76670f35271975e4244381109d8717cd3b96",
+        "printed_year": 2025,
+    },
 }
 
 
@@ -129,8 +161,15 @@ def parse_variant_html(data, context):
     number = re.search(r"Тренировочный\s+вариант\s*№\s*(\d+)", parser.title, re.I)
     if not number or int(number[1]) != context.number:
         raise ValueError("HTML относится к другому варианту или является страницей ошибки")
+    warnings = []
     if not re.search(rf"\b{context.year}\b", parser.title):
-        raise ValueError("Год HTML не соответствует исходной ссылке")
+        title_year = re.search(r"\b(20\d\d)\b", parser.title)
+        if not title_year:
+            raise ValueError("Год HTML не соответствует исходной ссылке")
+        # Устаревший год в title — метаданные страницы. Документ всё равно
+        # подтверждается строгой проверкой PDF ниже; расхождение фиксируем.
+        warnings.append(f"Год в заголовке HTML ({title_year[1]}) не совпадает "
+                        f"с годом исходной ссылки ({context.year})")
     resources = {"pdf": [], "js": [], "images": []}
     page_parent = Path(urlsplit(context.source_url).path).parent
     for tag, href in parser.links:
@@ -140,7 +179,11 @@ def parse_variant_html(data, context):
             continue
         path = Path(unquote(urlsplit(url).path))
         # Объявления, эмблемы и картинки соседнего варианта не являются ответами.
-        if path.parent != page_parent or path.stem != context.code:
+        # Единственный PDF с числовым суффиксом (trvar309_1.pdf) принимается
+        # только вместе с проверкой содержимого и при отсутствии альтернативы.
+        same_code = path.stem == context.code or re.fullmatch(
+            re.escape(context.code) + r"_\d+", path.stem)
+        if path.parent != page_parent or not same_code:
             continue
         if path.suffix.lower() == ".pdf" and tag in {"a", "object"}:
             resources["pdf"].append(url)
@@ -172,7 +215,8 @@ def parse_variant_html(data, context):
             raise ValueError(f"Неоднозначный HTML-ответ {label}")
         answers[label] = answer
         answer_labels[label] = original
-    return {"title": parser.title, "resources": resources, "answers": answers, "answer_labels": answer_labels}
+    return {"title": parser.title, "resources": resources, "answers": answers,
+            "answer_labels": answer_labels, "warnings": warnings}
 
 
 def _span_styles(page):
@@ -385,8 +429,11 @@ def inspect_pdf(data, context):
                 raise ValueError("PDF не содержит страниц")
             texts = [page.get_text() for page in document]
             text = "\n".join(texts)
-            number = re.search(r"(?:Тренировочный\s+)?вариант\s*№\s*(\d+)", text, re.I)
-            if number and int(number[1]) != context.number:
+            # В части PDF напечатана подтверждённая пара «№85/485».
+            # Ожидаемый номер должен входить именно в пару из заголовка,
+            # а не встречаться где-то среди чисел условий задач.
+            number = re.search(r"(?:Тренировочный\s+)?вариант\s*№\s*(\d+)(?:\s*/\s*(\d+))?", text, re.I)
+            if number and context.number not in {int(value) for value in number.groups() if value}:
                 raise ValueError("PDF относится к другому варианту")
             # В старых PDF диапазон 2012‐2013 напечатан с U+2010, а не
             # ASCII-дефисом. Разделитель нормализуем только в поиске года:

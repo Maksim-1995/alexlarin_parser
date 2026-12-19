@@ -174,7 +174,7 @@ def prepare_sources(context, *, local_only=False):
     pdf = _load(context, resources["pdf"][0], context.pdf_path,
                 lambda data: inspect_pdf(data, context), local_only=local_only, semantic_identity=True)
     answers = dict(html["answers"])
-    warnings = list(pdf["warnings"])
+    warnings = list(html.get("warnings", [])) + list(pdf["warnings"])
     for url in resources["js"]:
         path = context.source_dir / Path(urlsplit(url).path).name
         try:

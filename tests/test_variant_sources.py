@@ -44,6 +44,25 @@ def png():
     return pixmap.tobytes("png")
 
 
+def inspect_text_pdf(monkeypatch, text, context):
+    """Проверить PDF с заданным текстовым слоем без реального файла."""
+    page = SimpleNamespace(
+        rect=pymupdf.Rect(0, 0, 595, 842), rotation_matrix=pymupdf.Matrix(1, 1),
+        get_text=lambda kind=None: [] if kind == "words" else text,
+    )
+    class Document:
+        def __len__(self):
+            return 1
+        def __iter__(self):
+            return iter([page])
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+    monkeypatch.setattr(source_parsing.pymupdf, "open", lambda **kwargs: Document())
+    return inspect_pdf(b"%PDF-test", context)
+
+
 @pytest.mark.parametrize("source_manifest", [False, True])
 def test_shared_atomic_json_preserves_existing_formats(tmp_path, source_manifest):
     value = {"source_label": "В1", "condition": r"$\frac{1}{2}$", "pages": [1, 2]}
@@ -127,8 +146,10 @@ def test_html_answers_preserve_letter_identity_and_decimal_comma(tmp_path):
     assert result["resources"]["js"] == []
     with pytest.raises(ValueError, match="другому варианту"):
         parse_variant_html(html(542, 2026), context)
+    result = parse_variant_html(html(1, 2026), context)
+    assert any("2026" in warning and "2013" in warning for warning in result["warnings"])
     with pytest.raises(ValueError, match="Год"):
-        parse_variant_html(html(1, 2026), context)
+        parse_variant_html(html(1, 2026).replace(b"2026", b""), context)
 
 
 def test_actual_pdf_labels_override_obsolete_instruction_and_do_not_merge_b1_c1(tmp_path):
@@ -201,6 +222,59 @@ def test_confirmed_pdf_year_typo_requires_exact_url_variant_hash_and_year(tmp_pa
     other = VariantContext.from_url("https://alexlarin.net/ege/2016/trvar81.html", tmp_path)
     with pytest.raises(ValueError, match="другому году"):
         inspect_pdf(data, other)
+
+
+def test_wrong_pdf_number_is_rejected(monkeypatch, tmp_path):
+    context = VariantContext.from_url("https://alexlarin.net/ege/2013/trvar1.html", tmp_path)
+    with pytest.raises(ValueError, match="другому варианту"):
+        inspect_text_pdf(monkeypatch, "ЕГЭ - 2013\nТренировочный вариант №2", context)
+
+
+def test_confirmed_series_errata_requires_exact_sha256(monkeypatch, tmp_path):
+    context = VariantContext.from_url("https://alexlarin.net/ege/2020/trvar287.html", tmp_path)
+    expected = source_parsing.PDF_YEAR_ERRATA[context.source_url]["pdf_sha256"]
+    class Digest:
+        def __init__(self, value):
+            self.value = value
+        def hexdigest(self):
+            return self.value
+    header = "Единый государственный экзамен, 2019 г.\nТренировочный вариант № 287"
+    monkeypatch.setattr(source_parsing, "sha256", lambda data: Digest(expected))
+    result = inspect_text_pdf(monkeypatch, header, context)
+    assert any("2019" in warning and "SHA-256" in warning for warning in result["warnings"])
+    monkeypatch.setattr(source_parsing, "sha256", lambda data: Digest("0" * 64))
+    with pytest.raises(ValueError, match="другому году"):
+        inspect_text_pdf(monkeypatch, header, context)
+    context522 = VariantContext.from_url("https://alexlarin.net/ege/2026/trvar522.html", tmp_path)
+    assert source_parsing.PDF_YEAR_ERRATA[context522.source_url]["printed_year"] == 2025
+
+
+def test_numeric_suffix_pdf_link_requires_single_candidate(tmp_path):
+    context = VariantContext.from_url("https://alexlarin.net/ege/2020/trvar309.html", tmp_path)
+    data = html(309, 2020).replace(b"trvar309.pdf", b"trvar309_1.pdf")
+    result = parse_variant_html(data, context)
+    assert result["resources"]["pdf"] == ["https://alexlarin.net/ege/2020/trvar309_1.pdf"]
+    ambiguous = data.replace(b'<a href="trvar309_1.pdf">PDF</a>',
+                             b'<a href="trvar309_1.pdf">PDF</a><a href="trvar309.pdf">PDF</a>')
+    with pytest.raises(ValueError, match="однозначной"):
+        parse_variant_html(ambiguous, context)
+    other = data.replace(b"trvar309_1.pdf", b"trvar310_1.pdf")
+    with pytest.raises(ValueError, match="однозначной"):
+        parse_variant_html(other, context)
+
+
+def test_double_number_pdf_requires_expected_in_header_pair(monkeypatch, tmp_path):
+    context = VariantContext.from_url("https://alexlarin.net/ege/2025/trvar485.html", tmp_path)
+    inspect_text_pdf(monkeypatch, "ЕГЭ - 2025\nТренировочный вариант №85/485", context)
+    for bad in (
+        "ЕГЭ - 2025\nТренировочный вариант №85/486",
+        "ЕГЭ - 2025\nТренировочный вариант №85",
+        "ЕГЭ - 2025\nТренировочный вариант №85/486\n485. Число",
+    ):
+        with pytest.raises(ValueError, match="другому варианту"):
+            inspect_text_pdf(monkeypatch, bad, context)
+    context505 = VariantContext.from_url("https://alexlarin.net/ege/2025/trvar505.html", tmp_path)
+    inspect_text_pdf(monkeypatch, "ЕГЭ - 2025\nФинальный тренировочный вариант №105/505", context505)
 
 
 def test_continuation_label_is_one_main_identity_across_pages(tmp_path):
