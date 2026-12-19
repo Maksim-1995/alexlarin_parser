@@ -175,6 +175,35 @@ def parse_variant_html(data, context):
     return {"title": parser.title, "resources": resources, "answers": answers, "answer_labels": answer_labels}
 
 
+def _span_styles(page):
+    """Вернуть прямоугольники и полужирность span'ов страницы."""
+    data = page.get_text("dict")
+    if not isinstance(data, dict):
+        return []
+    spans = []
+    for block in data.get("blocks", []):
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                font = span.get("font", "")
+                bold = bool(span.get("flags", 0) & 16) or "bold" in font.lower()
+                spans.append((pymupdf.Rect(span["bbox"]), bold))
+    return spans
+
+
+def _word_is_bold(rect, spans):
+    """Проверить, что слово набрано полужирным span'ом."""
+    if not spans:
+        return True
+    best_area = 0.0
+    is_bold = True
+    for span_rect, bold in spans:
+        intersection = span_rect & rect
+        area = 0.0 if intersection.is_empty else intersection.get_area()
+        if area > best_area:
+            best_area, is_bold = area, bold
+    return is_bold
+
+
 def task_positions(page):
     """Найти основные метки PDF и их координаты на отображаемой странице.
 
@@ -183,8 +212,10 @@ def task_positions(page):
     Подпункты А), Б), В) без числа основными задачами не считаются.
     """
     positions = []
+    span_styles = _span_styles(page)
     words = page.get_text("words")
-    visible_words = [pymupdf.Rect(*word[:4]) * page.rotation_matrix for word in words]
+    raw_words = [pymupdf.Rect(*word[:4]) for word in words]
+    visible_words = [rect * page.rotation_matrix for rect in raw_words]
     whole_labels = [visible_words[index] for index, word in enumerate(words)
                     if word[7] == 0 and re.fullmatch(r"[BВCС]\d+[.)]?", word[4], re.I)]
     # Опорную высоту цифровых меток определяем по меткам с точкой, а не по
@@ -210,8 +241,33 @@ def task_positions(page):
                      and -1 <= visible_words[j].x0 - anchor.x1 <= 4
                      and abs((visible_words[j].y0 + visible_words[j].y1)
                              - (anchor.y0 + anchor.y1)) <= 4]
-        if len(neighbors) == 1:
+        if len(neighbors) == 1 and _word_is_bold(raw_words[index], span_styles):
             split_neighbors[index] = neighbors[0]
+    # В части PDF метка 13., 15., 18. разбита на отдельные слова «1» и «3.».
+    # Склеиваем только соседние полужирные фрагменты меточной высоты с точкой:
+    # иначе «1» и «3.» становятся ложными задачами 1 и 3, а 13 теряется.
+    numeric_splits = {}
+    split_numeric_tails = set()
+    for index, word in enumerate(words):
+        if (word[7] != 0 or not re.fullmatch(r"\d+", word[4])
+                or numeric_label_height is None
+                or abs(visible_words[index].height - numeric_label_height)
+                > .05 * numeric_label_height
+                or not _word_is_bold(raw_words[index], span_styles)):
+            continue
+        anchor = visible_words[index]
+        tails = [j for j, other in enumerate(words)
+                 if other[7] == 0
+                 and re.fullmatch(r"\d+\.", other[4])
+                 and -1 <= visible_words[j].x0 - anchor.x1 <= 2
+                 and abs((visible_words[j].y0 + visible_words[j].y1)
+                         - (anchor.y0 + anchor.y1)) <= 4
+                 and abs(visible_words[j].height - anchor.height)
+                 <= .05 * numeric_label_height
+                 and _word_is_bold(raw_words[j], span_styles)]
+        if tails:
+            numeric_splits[index] = tails[0]
+            split_numeric_tails.update(tails)
     # Целые метки могут быть только в правой колонке, а все метки левой —
     # раздельными. Подтверждаем новую линию начал повторяющимися крупными
     # метками: обычные фразы «В 2008 году» имеют размер шрифта условия.
@@ -226,7 +282,7 @@ def task_positions(page):
         ))
     for index, word in enumerate(words):
         x0, y0, x1, y1, value, block, line, word_num = word
-        if word_num != 0:
+        if word_num != 0 or index in split_numeric_tails:
             continue
         candidate = value
         # В части старых PDF метка и первое русское слово слиты в один word
@@ -249,22 +305,36 @@ def task_positions(page):
                 candidate += other[4]
                 joined = pymupdf.Rect(x0, y0, x1, y1) | pymupdf.Rect(*other[:4])
                 x0, y0, x1, y1 = joined
+        elif index in numeric_splits:
+            other = words[numeric_splits[index]]
+            candidate += other[4]
+            joined = pymupdf.Rect(x0, y0, x1, y1) | pymupdf.Rect(*other[:4])
+            x0, y0, x1, y1 = joined
         # Современная цифровая метка должна иметь точку; голая цифра
-        # допускается только в подтверждённой колонке меток с тем же шрифтом
-        # (встречается в PDF №99, где точка потеряна в текстовом слое).
+        # допускается только в подтверждённой колонке меток полужирным
+        # шрифтом с той же высотой (встречается в PDF №99, где точка
+        # потеряна в текстовом слое).
         is_letter_label = candidate[:1].upper() in {"B", "В", "C", "С"}
         if not is_letter_label:
-            if not (
+            height_ok = (
                 numeric_label_height is not None
                 and abs(visible_words[index].height - numeric_label_height)
                 <= .15 * numeric_label_height
-                and (
-                    re.fullmatch(r"\d+\.", candidate)
-                    or (re.fullmatch(r"\d+", candidate)
-                        and any(abs(visible_words[index].x0 - x) <= 6
-                                for x in numeric_columns))
+            )
+            if re.fullmatch(r"\d+\.", candidate):
+                accepted = (height_ok
+                            and _word_is_bold(raw_words[index], span_styles))
+            else:
+                accepted = (
+                    height_ok
+                    and re.fullmatch(r"\d+", candidate) is not None
+                    and abs(visible_words[index].height - numeric_label_height)
+                    <= .05 * numeric_label_height
+                    and _word_is_bold(raw_words[index], span_styles)
+                    and any(abs(visible_words[index].x0 - x) <= 6
+                            for x in numeric_columns)
                 )
-            ):
+            if not accepted:
                 continue
         try:
             label = normalize_label(candidate)

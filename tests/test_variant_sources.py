@@ -306,6 +306,91 @@ def test_column_of_split_labels_is_found_beside_column_of_whole_labels(rotation)
     assert [p["source_label"] for p in task_positions(page)] == ["B3", "B4", "B7"]
 
 
+def test_bare_numeric_labels_require_bold_and_label_font_height():
+    from types import SimpleNamespace
+    # Голая цифра условия в колонке меток (обычный шрифт) и полужирная
+    # цифра другого размера не становятся метками задач.
+    items = [
+        ((28, 37, 41, 51, "3.", 1, 0, 0), "Calibri-Bold", 16),
+        ((439, 37, 452, 51, "6.", 2, 0, 0), "Calibri-Bold", 16),
+        ((28, 100, 38, 114, "45", 3, 0, 0), "TimesNewRomanPSMT", 4),
+        ((439, 100, 449, 114, "270", 4, 0, 0), "TimesNewRomanPSMT", 4),
+        ((28, 150, 38, 162, "4", 5, 0, 0), "Calibri-Bold", 16),
+        ((28, 200, 38, 214, "5", 6, 0, 0), "Calibri-Bold", 16),
+    ]
+    words = [word for word, _, _ in items]
+    spans = [{"bbox": word[:4], "font": font, "flags": flags}
+             for word, font, flags in items]
+    page = SimpleNamespace(
+        get_text=lambda kind: {"blocks": [{"lines": [{"spans": spans}]}]}
+        if kind == "dict" else words,
+        rotation_matrix=pymupdf.Matrix(1, 1),
+    )
+    assert [p["source_label"] for p in task_positions(page)] == ["3", "5", "6"]
+
+
+def test_split_letter_label_requires_bold_anchor():
+    from types import SimpleNamespace
+    # «C 1.» из условия обычным шрифтом не склеивается в метку C1.
+    items = [
+        ((439, 40, 457, 56, "B7", 1, 0, 0), "Calibri-Bold", 16),
+        ((439, 180, 457, 196, "B9", 2, 0, 0), "Calibri-Bold", 16),
+        ((64, 220, 72, 230, "2.", 3, 0, 0), "Calibri", 0),
+        ((734, 353, 740, 364, "C", 4, 0, 0), "Calibri", 0),
+        ((739, 353, 746, 364, "1.", 4, 0, 0), "Calibri", 0),
+        ((439, 250, 446, 266, "C", 5, 0, 0), "Calibri-Bold", 16),
+        ((446, 250, 453, 266, "1", 6, 0, 0), "Calibri-Bold", 16),
+    ]
+    words = [word for word, _, _ in items]
+    spans = [{"bbox": word[:4], "font": font, "flags": flags}
+             for word, font, flags in items]
+    page = SimpleNamespace(
+        get_text=lambda kind: {"blocks": [{"lines": [{"spans": spans}]}]}
+        if kind == "dict" else words,
+        rotation_matrix=pymupdf.Matrix(1, 1),
+    )
+    assert [p["source_label"] for p in task_positions(page)] == ["B7", "B9", "C1"]
+
+
+def test_split_numeric_label_fragments_are_joined_and_not_tasks_one_and_three():
+    from types import SimpleNamespace
+    # PDF211/218/353/365 и др.: «13.» разбито на соседние слова «1» и «3.».
+    items = [
+        ((28, 37, 41, 51, "12.", 1, 0, 0), "Calibri-Bold", 16),
+        ((28, 100, 35, 114, "1", 2, 0, 0), "Calibri-Bold", 16),
+        ((35, 100, 46, 114, "3.", 3, 0, 0), "Calibri-Bold", 16),
+        ((439, 37, 452, 51, "14.", 4, 0, 0), "Calibri-Bold", 16),
+    ]
+    words = [word for word, _, _ in items]
+    spans = [{"bbox": word[:4], "font": font, "flags": flags}
+             for word, font, flags in items]
+    page = SimpleNamespace(
+        get_text=lambda kind: {"blocks": [{"lines": [{"spans": spans}]}]}
+        if kind == "dict" else words,
+        rotation_matrix=pymupdf.Matrix(1, 1),
+    )
+    assert [p["source_label"] for p in task_positions(page)] == ["12", "13", "14"]
+
+
+def test_non_bold_dotted_condition_number_is_not_task_label():
+    from types import SimpleNamespace
+    # PDF353: «1.» из условия обычным шрифтом не метка задачи.
+    items = [
+        ((28, 37, 41, 51, "12.", 1, 0, 0), "Calibri-Bold", 16),
+        ((439, 37, 452, 51, "14.", 2, 0, 0), "Calibri-Bold", 16),
+        ((589, 394, 598, 407, "1.", 3, 0, 0), "TimesNewRomanPSMT", 0),
+    ]
+    words = [word for word, _, _ in items]
+    spans = [{"bbox": word[:4], "font": font, "flags": flags}
+             for word, font, flags in items]
+    page = SimpleNamespace(
+        get_text=lambda kind: {"blocks": [{"lines": [{"spans": spans}]}]}
+        if kind == "dict" else words,
+        rotation_matrix=pymupdf.Matrix(1, 1),
+    )
+    assert [p["source_label"] for p in task_positions(page)] == ["12", "14"]
+
+
 def test_split_cyrillic_letter_in_sentence_with_year_is_not_task_label():
     """В PDF7 «В 2008 году» начинается в body-indent рядом с меткой B13."""
     words = [
