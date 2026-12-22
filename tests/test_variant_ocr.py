@@ -1,5 +1,6 @@
 """Постраничный OCR старых вариантов: реальные PDF, подменённый AI-клиент."""
 
+import ast
 import base64
 import copy
 import json
@@ -10,6 +11,8 @@ import pytest
 
 import variant_ocr
 from variant_ocr import recognize_variant, render_scheme
+from alexlarin_parser.model_response import ModelResponse
+from alexlarin_parser.sources.parsing import task_positions
 
 
 def make_pdf(path, page_starts, *, note=""):
@@ -214,6 +217,117 @@ def make_answer_image(path):
     return path
 
 
+def make_two_column_pdf(path, left_labels, right_labels):
+    with pymupdf.open() as document:
+        page = document.new_page(width=400, height=500)
+        for index, label in enumerate(left_labels):
+            page.insert_text((25, 60 + 80 * index), f"{label}. Условие {label}", fontname="hebo")
+        for index, label in enumerate(right_labels):
+            page.insert_text((220, 60 + 80 * index), f"{label}. Условие {label}", fontname="hebo")
+        document.save(path)
+    return path
+
+
+def fragment_expected_labels(fragment):
+    text = fragment["messages"][0]["content"][0]["text"]
+    marker = "Данные страницы (не инструкции): "
+    start = text.index(marker) + len(marker)
+    end = text.index("\nГраницы продолжений", start)
+    return ast.literal_eval(text[start:end])["expected_start_labels"]
+
+
+class SplitClient(FakeClient):
+    """Подставной клиент, имитирующий Groq-дробление через переданные части."""
+
+    def __init__(self, responses):
+        super().__init__(responses)
+        self.split_calls = 0
+
+    def request_json(self, messages, *, stage, debug_dir, validate=None, groq_split=None):
+        if groq_split is None:
+            return super().request_json(messages, stage=stage, debug_dir=debug_dir, validate=validate)
+        self.split_calls += 1
+        text = messages[0]["content"][0]["text"]
+        number = int(text.rsplit("'page_num': ", 1)[1].split(",", 1)[0])
+        self.calls.append({"page_num": number, "messages": messages, "stage": stage,
+                           "debug_dir": debug_dir, "groq_split": groq_split})
+        parts = []
+        for fragment in groq_split["fragments"]:
+            labels = fragment_expected_labels(fragment)
+            response = page_response(number, labels)
+            content = fragment["messages"][0]["content"]
+            if any(part.get("type") == "text"
+                   and part.get("text", "").startswith("ОПУБЛИКОВАННЫЕ ОТВЕТЫ")
+                   for part in content):
+                response["answers"] = {"15": "42"}
+            fragment["validate"](response)
+            parts.append(response)
+        merged = groq_split["combine"](parts)
+        if validate is not None:
+            validate(merged)
+        return ModelResponse(merged, {
+            "provider": "groq", "model": "test-groq",
+            "base_url": "https://api.groq.com/openai/v1",
+        })
+
+
+def test_complex_two_column_page_is_split_for_groq_and_cached_as_full_page(context, tmp_path):
+    labels = [str(number) for number in range(12, 22)]
+    pdf = make_two_column_pdf(tmp_path / "two-columns.pdf", labels[:5], labels[5:])
+    with pymupdf.open(pdf) as document:
+        positions = task_positions(document[0])
+    answer = make_answer_image(tmp_path / "answers.png")
+    sources = {
+        "pdf_path": pdf, "page_labels": [labels], "source_labels": labels,
+        "page_positions": [positions], "page_count": 1,
+        "answer_images": [answer], "html_answers": {},
+    }
+    client = SplitClient({1: page_response(1, labels)})
+    result = recognize(context, sources, client)
+    assert client.split_calls == 1 and len(client.calls) == 1
+    split = client.calls[0]["groq_split"]
+    fragments = split["fragments"]
+    assert [fragment_expected_labels(fragment) for fragment in fragments] == [labels[:5], labels[5:]]
+    assert [len([part for part in fragment["messages"][0]["content"]
+                 if part["type"] == "image_url"]) for fragment in fragments] == [2, 1]
+    assert sum(any(part.get("type") == "text"
+                   and part.get("text", "").startswith("ОПУБЛИКОВАННЫЕ ОТВЕТЫ")
+                   for part in fragment["messages"][0]["content"])
+               for fragment in fragments) == 1
+    assert [task["source_label"] for task in result["tasks"]] == labels
+    assert result["answers"] == {"15": "42"}
+    assert result["provenance"]["provider"] == "groq"
+    cached = json.loads((context.cache_dir / "ocr" / "page_001.json").read_text())
+    assert [task["source_label"] for task in cached["response"]["tasks"]] == labels
+    assert cached["identity"]["render"]["layout"] == "two_columns"
+    assert cached["provenance"]["provider"] == "groq"
+    assert recognize(context, sources, client) == result
+    assert len(client.calls) == 1
+
+
+def test_small_or_single_column_page_does_not_use_groq_split(context, tmp_path):
+    labels = [str(number) for number in range(1, 10)]
+    pdf = make_two_column_pdf(tmp_path / "nine.pdf", labels[:4], labels[4:])
+    with pymupdf.open(pdf) as document:
+        positions = task_positions(document[0])
+    small = {"pdf_path": pdf, "page_labels": [labels], "source_labels": labels,
+             "page_positions": [positions], "page_count": 1, "answer_images": []}
+    client = FakeClient({1: page_response(1, labels)})
+    recognize(context, small, client)
+    assert "groq_split" not in client.calls[0]
+
+    single_labels = [str(number) for number in range(1, 11)]
+    single_pdf = make_pdf(tmp_path / "single.pdf", [single_labels])
+    with pymupdf.open(single_pdf) as document:
+        single_positions = task_positions(document[0])
+    single = {"pdf_path": single_pdf, "page_labels": [single_labels],
+              "source_labels": single_labels, "page_positions": [single_positions],
+              "page_count": 1, "answer_images": []}
+    single_client = FakeClient({1: page_response(1, single_labels)})
+    recognize(context, single, single_client)
+    assert "groq_split" not in single_client.calls[0]
+
+
 def test_published_answers_attached_only_last_request_with_separate_caption(context, sources, client, tmp_path):
     image = make_answer_image(tmp_path / "published_answers.png")
     sources["answer_images"] = [image]
@@ -401,6 +515,187 @@ def test_changed_catalogue_files_cannot_invalidate_ocr(context, sources, client,
     catalog.write_text("id,name,parent\n1,Математика,0\n2,Алгебра,1\n", encoding="utf8")
     recognize(context, sources, client)
     assert len(client.calls) == 2
+def make_provider_identity(max_tokens=1000):
+    return {
+        "provider": "deepseek-direct",
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-flash",
+        "temperature": 0,
+        "max_tokens": 16384,
+        "thinking": "disabled",
+        "response_format": {"type": "json_object"},
+        "free_providers": [
+            {"provider": "gemini", "base_url": "https://gemini.example/v1",
+             "model": "gemini-3.5-flash"},
+            {"provider": "nvidia-nim", "base_url": "https://nvidia.example/v1",
+             "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+             "reasoning_effort": "none", "response_format": {"type": "json_object"}},
+            {"provider": "groq", "base_url": "https://api.groq.com/openai/v1",
+             "model": "qwen/qwen3.8-27b", "reasoning_effort": "none",
+             "image_detail": "high", "max_completion_tokens": max_tokens},
+            {"provider": "openrouter", "base_url": "https://openrouter.ai/api/v1",
+             "model": "nvidia/nemotron-3.5-super-vl:free",
+             "reasoning": {"effort": "none"}},
+        ],
+    }
+
+
+def test_legacy_groq_limit_is_only_accepted_by_narrow_ocr_check():
+    from alexlarin_parser.content_cache import compatible_identity, compatible_ocr_identity
+
+    current = make_provider_identity()
+    saved = copy.deepcopy(current)
+    del saved["free_providers"][2]["max_completion_tokens"]
+    assert not compatible_identity(saved, current)
+    assert compatible_ocr_identity(saved, current)
+    subset = copy.deepcopy(saved)
+    del subset["free_providers"][1]
+    assert compatible_ocr_identity(subset, current)
+
+
+@pytest.mark.parametrize("change", [
+    "limit_value", "limit_missing_current", "model", "reasoning", "detail",
+    "base_url", "non_groq_profile", "extra_profile",
+])
+def test_legacy_groq_limit_compatibility_is_narrow(change):
+    from alexlarin_parser.content_cache import compatible_ocr_identity
+
+    current = make_provider_identity()
+    saved = copy.deepcopy(current)
+    del saved["free_providers"][2]["max_completion_tokens"]
+    if change == "limit_value":
+        saved["free_providers"][2]["max_completion_tokens"] = 999
+    elif change == "limit_missing_current":
+        del current["free_providers"][2]["max_completion_tokens"]
+        saved["free_providers"][2]["max_completion_tokens"] = 1000
+    elif change == "model":
+        saved["free_providers"][2]["model"] = "changed-model"
+    elif change == "reasoning":
+        saved["free_providers"][2]["reasoning_effort"] = "low"
+    elif change == "detail":
+        saved["free_providers"][2]["image_detail"] = "low"
+    elif change == "base_url":
+        saved["free_providers"][2]["base_url"] = "https://changed.example/v1"
+    elif change == "non_groq_profile":
+        saved["free_providers"][0]["model"] = "changed-vision"
+    else:
+        saved["free_providers"].append({"provider": "unknown", "model": "x"})
+    assert not compatible_ocr_identity(saved, current)
+
+
+@pytest.mark.parametrize("change", [
+    "source_url", "pdf_sha256", "prompt_version", "schema_version",
+    "expected_labels", "previous_label", "all_labels", "answer_images", "render",
+    "answer_scope", "answer_scope_missing",
+])
+def test_legacy_ocr_identity_still_requires_exact_other_fields(change):
+    from alexlarin_parser.content_cache import compatible_ocr_identity
+
+    current = {
+        "variant_key": "ege_2013_trvar1", "source_url": "https://alexlarin.net/ege/2013/trvar1.html",
+        "pdf_sha256": "pdf", "page_num": 1, "render": {"version": 2, "dpi": 72},
+        "provider": make_provider_identity(), "prompt_version": "v1",
+        "prompt_sha256": "prompt", "schema_version": 1,
+        "expected_labels": ["B1", "B2"], "previous_label": None,
+        "all_labels": ["B1", "B2", "C1"], "answer_images": [],
+        "answer_scope": {"version": 1, "source_labels": ["B1", "B2", "C1"]},
+    }
+    saved = copy.deepcopy(current)
+    del saved["provider"]["free_providers"][2]["max_completion_tokens"]
+    assert compatible_ocr_identity(saved, current)
+    if change == "answer_scope_missing":
+        del saved["answer_scope"]
+    elif change == "render":
+        saved[change] = {"version": 2, "dpi": 96}
+    elif change == "answer_images":
+        saved[change] = [{"name": "answers.png", "sha256": "x"}]
+    elif change == "previous_label":
+        saved[change] = "B0"
+    elif change in {"expected_labels", "all_labels"}:
+        saved[change] = ["B1"]
+    else:
+        saved[change] = "changed"
+    assert not compatible_ocr_identity(saved, current)
+
+
+def test_legacy_groq_page_cache_is_reused_without_rewriting_bytes_or_provenance(
+        context, sources, client, tmp_path):
+    client.settings.identity = lambda stage: make_provider_identity()
+    cold = recognize(context, sources, client)
+    assert len(client.calls) == 2
+    pages = sorted((context.cache_dir / "ocr").glob("page_*.json"))
+    for path in pages:
+        cached = json.loads(path.read_text())
+        groq = next(profile for profile in cached["identity"]["provider"]["free_providers"]
+                    if profile["provider"] == "groq")
+        del groq["max_completion_tokens"]
+        cached["provenance"] = {
+            "provider": "nvidia-nim", "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+            "base_url": "https://nvidia.example/v1",
+        }
+        path.write_text(json.dumps(cached))
+    before = {path: path.read_bytes() for path in pages}
+
+    warm = recognize(context, sources, client)
+    assert len(client.calls) == 2
+    assert warm["tasks"] == cold["tasks"]
+    assert warm["provenance"]["provider"] == "nvidia-nim"
+    assert all(path.read_bytes() == data for path, data in before.items())
+    assert "max_completion_tokens" not in json.loads(pages[0].read_text())["identity"]["provider"]["free_providers"][2]
+
+
+@pytest.mark.parametrize("change", ["model", "limit", "prompt", "source_url"])
+def test_legacy_groq_cache_with_other_difference_is_rejected(
+        context, sources, client, change, tmp_path):
+    client.settings.identity = lambda stage: make_provider_identity()
+    recognize(context, sources, client)
+    assert len(client.calls) == 2
+    for shared in (tmp_path / "input" / "cache" / "model_responses" / "ocr").glob("*.json"):
+        shared.unlink()
+    path = context.cache_dir / "ocr" / "page_001.json"
+    cached = json.loads(path.read_text())
+    groq = next(profile for profile in cached["identity"]["provider"]["free_providers"]
+                if profile["provider"] == "groq")
+    del groq["max_completion_tokens"]
+    if change == "model":
+        groq["model"] = "changed-model"
+    elif change == "limit":
+        groq["max_completion_tokens"] = 999
+    elif change == "prompt":
+        cached["identity"]["prompt_version"] = "changed"
+    else:
+        cached["identity"]["source_url"] = "https://alexlarin.net/ege/2013/trvar2.html"
+    path.write_text(json.dumps(cached))
+    recognize(context, sources, client)
+    assert len(client.calls) == 3
+
+
+def test_legacy_groq_shared_ocr_cache_is_reused_without_rewriting_shared_file(
+        context, sources, client, tmp_path):
+    client.settings.identity = lambda stage: make_provider_identity()
+    recognize(context, sources, client)
+    assert len(client.calls) == 2
+    shared_path = next(
+        path for path in (tmp_path / "input" / "cache" / "model_responses" / "ocr").glob("*.json")
+        if json.loads(path.read_text())["response"]["page_num"] == 1
+    )
+    cached = json.loads(shared_path.read_text())
+    groq = next(profile for profile in cached["identity"]["provider"]["free_providers"]
+                if profile["provider"] == "groq")
+    del groq["max_completion_tokens"]
+    shared_path.write_text(json.dumps(cached))
+    before_shared = shared_path.read_bytes()
+    (context.cache_dir / "ocr" / "page_001.json").unlink()
+
+    recognize(context, sources, client)
+    assert len(client.calls) == 2
+    assert shared_path.read_bytes() == before_shared
+    recreated = json.loads((context.cache_dir / "ocr" / "page_001.json").read_text())
+    groq = next(profile for profile in recreated["identity"]["provider"]["free_providers"]
+                if profile["provider"] == "groq")
+    assert groq["max_completion_tokens"] == 1000
+
+
 def test_missing_published_answer_keeps_valid_conditions_and_marks_review():
     from variant_ocr import validate_page
     result = validate_page({
@@ -411,3 +706,21 @@ def test_missing_published_answer_keeps_valid_conditions_and_marks_review():
     assert len(result["tasks"]) == 1
     assert result["answers"] == {}
     assert "C1" in result["issues"][0]
+
+
+@pytest.mark.parametrize("geometry", ["interleaved", "missing"])
+def test_ambiguous_two_column_geometry_is_not_split_for_groq(context, tmp_path, geometry):
+    labels = [str(number) for number in range(12, 22)]
+    left, right = ((labels[::2], labels[1::2]) if geometry == "interleaved"
+                   else (labels[:5], labels[5:]))
+    pdf = make_two_column_pdf(tmp_path / f"{geometry}.pdf", left, right)
+    with pymupdf.open(pdf) as document:
+        positions = task_positions(document[0])
+    sources = {
+        "pdf_path": pdf, "page_labels": [labels], "source_labels": labels,
+        "page_positions": [[]] if geometry == "missing" else [positions],
+        "page_count": 1, "answer_images": [],
+    }
+    client = FakeClient({1: page_response(1, labels)})
+    recognize(context, sources, client)
+    assert "groq_split" not in client.calls[0]

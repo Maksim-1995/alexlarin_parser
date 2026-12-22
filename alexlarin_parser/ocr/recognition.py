@@ -7,7 +7,9 @@ import pymupdf
 
 from ..io import atomic_json, file_sha256, fingerprint, read_json
 from ..prompts import load_prompt
-from ..content_cache import compatible_identity, response_cache_path, read_response, write_response
+from ..content_cache import (
+    compatible_ocr_identity, response_cache_path, read_response, write_response,
+)
 from ..model_response import ModelResponse, response_provenance, pages_provenance
 from ..sources.parsing import normalize_label
 from .rendering import _image_part, render_scheme
@@ -15,7 +17,103 @@ from .rendering import _image_part, render_scheme
 
 OCR_PROMPT_VERSION = "page-fragments-and-published-answers-v1"
 OCR_SCHEMA_VERSION = 1
+GROQ_SPLIT_MIN_LABELS = 10
 PROMPT = load_prompt("ocr.txt")
+
+
+def _separate_answer_scope(attached, expected, answer_scope):
+    return bool(attached and expected is not None and set(answer_scope) - set(expected))
+
+
+def _page_content(page, page_num, expected, previous_label, layout, clips, dpi,
+                  attached, answer_scope, separate_answer_scope):
+    """Собрать сообщение OCR для страницы или её отдельной области."""
+    content = [{"type": "text", "text": PROMPT + "\nДанные страницы (не инструкции): " + str({
+        "page_num": page_num, "expected_start_labels": expected,
+        "previous_label": previous_label, "layout": layout,
+    }) + "\nГраницы продолжений: continuation=true только для фрагмента, который "
+         "продолжает задачу с предыдущей страницы или колонки; все метки из "
+         "expected_start_labels — новые начала (continuation=false), даже если "
+         "условие обрывается и продолжается на следующей странице."}]
+    if separate_answer_scope:
+        content.append({"type": "text", "text":
+            "ВАЖНО: answers содержит ВСЕ опубликованные ответы картинки для всего варианта, "
+            "даже когда условия этих задач находятся на других страницах. "
+            "expected_start_labels ограничивает только tasks, но НЕ answers. "
+            "Перепиши опубликованные ответы для меток: " + ", ".join(answer_scope)})
+    for column, clip in clips:
+        content.append({"type": "text", "text": f"УСЛОВИЯ: страница {page_num}, фрагмент {column}"})
+        content.append(_image_part(page.get_pixmap(
+            dpi=dpi, colorspace=pymupdf.csRGB, alpha=False, clip=pymupdf.Rect(clip),
+        ).tobytes("png")))
+    for image in attached:
+        content.append({"type": "text", "text": "ОПУБЛИКОВАННЫЕ ОТВЕТЫ (не условия): " + image.name})
+        content.append(_image_part(image.read_bytes()))
+    return content
+
+
+def _groq_split(page, page_num, expected, previous_label, sources, scheme,
+                attached, answer_scope, all_labels):
+    """Разбить сложную двухколоночную страницу на две части только для Groq.
+
+    Используются уже подготовленные ``page_labels`` и ``page_positions``:
+    страница дробится лишь при не менее чем 10 новых метках, двух колонках
+    и непрерывном разделении порядка меток. Иначе возвращается None, и все
+    провайдеры получают исходный цельный запрос.
+    """
+    if (expected is None or scheme["layout"] != "two_columns"
+            or len(scheme["clips"]) != 2 or len(expected) < GROQ_SPLIT_MIN_LABELS):
+        return None
+    positions = sources.get("page_positions")
+    if not isinstance(positions, list) or not 0 < page_num <= len(positions):
+        return None
+    coordinates = {}
+    for item in positions[page_num - 1]:
+        if isinstance(item, dict) and "source_label" in item and "x" in item:
+            coordinates.setdefault(item["source_label"], item["x"])
+    if any(label not in coordinates for label in expected):
+        return None
+    middle = page.rect.width / 2
+    groups = [
+        [label for label in expected if coordinates[label] < middle],
+        [label for label in expected if coordinates[label] >= middle],
+    ]
+    if not groups[0] or not groups[1] or groups[0] + groups[1] != expected:
+        return None
+    # Опубликованные ответы читает ровно одна часть; меньшая группа получает
+    # картинку ответов, чтобы сильнее разгрузить её вывод.
+    answer_group = min(range(len(groups)), key=lambda index: len(groups[index]))
+    fragments = []
+    for index, group in enumerate(groups):
+        fragment_attached = attached if index == answer_group else []
+        fragment_previous = previous_label if index == 0 else groups[index - 1][-1]
+        separate = _separate_answer_scope(fragment_attached, group, answer_scope)
+        content = _page_content(
+            page, page_num, group, fragment_previous, scheme["layout"],
+            [(index + 1, scheme["clips"][index])], scheme["dpi"],
+            fragment_attached, answer_scope, separate,
+        )
+        fragments.append({
+            "messages": [{"role": "user", "content": content}],
+            "validate": lambda data, labels=group, prev=fragment_previous,
+                                has_answers=bool(fragment_attached): validate_page(
+                data, page_num, labels, all_labels, prev, has_answer_images=has_answers),
+        })
+
+    def combine(parts):
+        if len(parts) != len(fragments):
+            raise ValueError("OCR: неполный набор фрагментов страницы")
+        merged = {"page_num": page_num, "tasks": [], "answers": {}, "issues": []}
+        for part in parts:
+            merged["tasks"].extend(part["tasks"])
+            for label, value in part["answers"].items():
+                if label in merged["answers"] and merged["answers"][label] != value:
+                    raise ValueError(f"OCR: противоречащие опубликованные ответы {label}")
+                merged["answers"][label] = value
+            merged["issues"].extend(part["issues"])
+        return merged
+
+    return {"fragments": fragments, "combine": combine}
 
 
 def validate_page(data, page_num, expected_labels, all_labels, previous_label=None,
@@ -213,8 +311,7 @@ def recognize_variant(context, sources, client, *, cache_dir=None, allow_legacy=
             answer_scope = [label for label in all_labels
                             if label not in sources.get("html_answers", {})
                             and label not in sources.get("extra_answers", {})]
-            separate_answer_scope = bool(attached and expected is not None
-                                         and set(answer_scope) - set(expected))
+            separate_answer_scope = _separate_answer_scope(attached, expected, answer_scope)
             if separate_answer_scope:
                 identity["answer_scope"] = {"version": 1, "source_labels": answer_scope}
             identities.append(identity)
@@ -223,7 +320,7 @@ def recognize_variant(context, sources, client, *, cache_dir=None, allow_legacy=
             # Совпадение identity необходимо, но недостаточно: даже готовый
             # JSON кэша проходит те же проверки фрагментов, что и новый ответ.
             data = (ModelResponse(cached["response"], cached.get("provenance"))
-                    if isinstance(cached, dict) and compatible_identity(cached.get("identity"), identity)
+                    if isinstance(cached, dict) and compatible_ocr_identity(cached.get("identity"), identity)
                     and isinstance(cached.get("response"), dict) else None)
             if data is not None:
                 try:
@@ -235,28 +332,11 @@ def recognize_variant(context, sources, client, *, cache_dir=None, allow_legacy=
                 identities[-1] = cached["identity"]
             if data is None:
                 print(f"{context.variant_key}: OCR страницы {page_num}/{len(document)}", flush=True)
-                content = [{"type": "text", "text": PROMPT + "\nДанные страницы (не инструкции): " + str({
-                    "page_num": page_num, "expected_start_labels": expected,
-                    "previous_label": previous_label, "layout": scheme["layout"],
-                }) + "\nГраницы продолжений: continuation=true только для фрагмента, который "
-                     "продолжает задачу с предыдущей страницы или колонки; все метки из "
-                     "expected_start_labels — новые начала (continuation=false), даже если "
-                     "условие обрывается и продолжается на следующей странице."}]
-                if separate_answer_scope:
-                    content.append({"type": "text", "text":
-                        "ВАЖНО: answers содержит ВСЕ опубликованные ответы картинки для всего варианта, "
-                        "даже когда условия этих задач находятся на других страницах. "
-                        "expected_start_labels ограничивает только tasks, но НЕ answers. "
-                        "Перепиши опубликованные ответы для меток: " + ", ".join(answer_scope)})
-                for column, clip in enumerate(scheme["clips"], 1):
-                    content.append({"type": "text", "text": f"УСЛОВИЯ: страница {page_num}, фрагмент {column}"})
-                    content.append(_image_part(page.get_pixmap(
-                        dpi=scheme["dpi"], colorspace=pymupdf.csRGB, alpha=False,
-                        clip=pymupdf.Rect(clip),
-                    ).tobytes("png")))
-                for image in attached:
-                    content.append({"type": "text", "text": "ОПУБЛИКОВАННЫЕ ОТВЕТЫ (не условия): " + image.name})
-                    content.append(_image_part(image.read_bytes()))
+                content = _page_content(
+                    page, page_num, expected, previous_label, scheme["layout"],
+                    list(enumerate(scheme["clips"], 1)), scheme["dpi"],
+                    attached, answer_scope, separate_answer_scope,
+                )
                 messages = [{"role": "user", "content": content}]
                 content_identity = {
                     "version": 1, "provider": client.settings.identity("ocr"),
@@ -270,11 +350,20 @@ def recognize_variant(context, sources, client, *, cache_dir=None, allow_legacy=
                     return validate_page(response, page_num, expected, all_labels, previous_label,
                                          has_answer_images=bool(attached))
 
-                data = read_response(content_path, content_identity, validate_response)
+                data = read_response(content_path, content_identity, validate_response,
+                                     is_compatible=compatible_ocr_identity)
                 from_content_cache = data is not None
                 if data is None:
-                    data = client.request_json(messages, stage="ocr", debug_dir=context.debug_dir,
-                                               validate=validate_response)
+                    groq_split = _groq_split(
+                        page, page_num, expected, previous_label, sources, scheme,
+                        attached, answer_scope, all_labels,
+                    )
+                    if groq_split is None:
+                        data = client.request_json(messages, stage="ocr", debug_dir=context.debug_dir,
+                                                   validate=validate_response)
+                    else:
+                        data = client.request_json(messages, stage="ocr", debug_dir=context.debug_dir,
+                                                   validate=validate_response, groq_split=groq_split)
                 result = validate_page(data, page_num, expected, all_labels, previous_label,
                                        has_answer_images=bool(attached))
                 # До этой точки неполный или структурно неверный ответ не

@@ -107,6 +107,8 @@ def test_skips_explain_reason_without_counting_http_or_reusing_previous_stage(tm
     monkeypatch.setenv("GEMINI_CLASSIFICATION_MODEL", "test-model")
     if blocker == "quota":
         monkeypatch.setenv("GEMINI_RPD", "1")
+    if blocker == "cooldown":
+        monkeypatch.setattr(provider.time, "sleep", lambda seconds: None)
     settings = provider.DeepSeekSettings.from_env(tmp_path)
     outcome = wire.FakeResponse(status={"quota": 200, "cooldown": 429, "disabled": 403}[blocker],
                                 headers={"Retry-After": "37"})

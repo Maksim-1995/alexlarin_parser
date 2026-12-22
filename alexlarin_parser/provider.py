@@ -257,6 +257,12 @@ def _retry_delay(headers):
         return 60
 
 
+def _request_exceeds_limit(message):
+    """Отличить временный ITPM-лимит Groq от слишком большого запроса."""
+    match = re.search(r"Limit\s+[=:]?\s*(\d+).*?Requested\s+(\d+)", message, re.IGNORECASE | re.DOTALL)
+    return bool(match) and int(match.group(2)) > int(match.group(1))
+
+
 def _redact(value, api_key):
     if isinstance(value, str):
         return value.replace(api_key, "[REDACTED]")
@@ -286,6 +292,7 @@ class DeepSeekSettings:
     read_timeout: float = 120
     classification_thinking: str = "disabled"
     max_tokens: int = 16384
+    groq_max_tokens: int = 1000
     dpi: int = 300
     free_providers: tuple[_FreeProvider, ...] = ()
     rate_limits: tuple[ProviderLimits, ...] = ()
@@ -310,6 +317,8 @@ class DeepSeekSettings:
             raise ValueError("DEEPSEEK_CLASSIFICATION_THINKING: disabled либо enabled")
         if min(self.connect_timeout, self.read_timeout, self.max_tokens, self.dpi) <= 0:
             raise ValueError("Тайм-ауты, DPI и max_tokens должны быть положительными")
+        if type(self.groq_max_tokens) is not int or self.groq_max_tokens <= 0:
+            raise ValueError("GROQ_MAX_TOKENS: нужно положительное целое число")
         if not self.base_url.startswith("https://"):
             raise ValueError("DEEPSEEK_BASE_URL должен использовать HTTPS")
         if self.groq_tpm is not None and (type(self.groq_tpm) is not int or self.groq_tpm <= 0):
@@ -330,6 +339,10 @@ class DeepSeekSettings:
         if base_dir is not None:
             load_env(Path(base_dir) / ".env")
         rate_limits = _load_rate_limits()
+        try:
+            groq_max_tokens = int(os.environ.get("GROQ_MAX_TOKENS", "1000"))
+        except ValueError as error:
+            raise ValueError("GROQ_MAX_TOKENS: нужно положительное целое число") from error
         return cls(
             api_key=os.environ.get("DEEPSEEK_API_KEY", ""),
             base_url=os.environ.get("DEEPSEEK_BASE_URL", cls.base_url).rstrip("/"),
@@ -339,6 +352,7 @@ class DeepSeekSettings:
                                                os.environ.get("DEEPSEEK_REQUEST_TIMEOUT", "120"))),
             classification_thinking=os.environ.get("DEEPSEEK_CLASSIFICATION_THINKING", "disabled"),
             max_tokens=int(os.environ.get("DEEPSEEK_MAX_TOKENS", "16384")),
+            groq_max_tokens=groq_max_tokens,
             dpi=int(os.environ.get("OCR_DPI", "300")),
             free_providers=_load_free_providers(),
             configuration_issues=_load_configuration_issues(),
@@ -370,7 +384,8 @@ class DeepSeekSettings:
         free = [
             {"provider": provider.name, "base_url": provider.base_url, "model": model,
              **_request_options(provider.name, model, stage),
-             **({"image_detail": "high"} if provider.name == "groq" and stage == "ocr" else {})}
+             **({"image_detail": "high"} if provider.name == "groq" and stage == "ocr" else {}),
+             **({"max_completion_tokens": self.groq_max_tokens} if provider.name == "groq" else {})}
             for provider in (self.cache_providers if self.cache_providers is not None else self.free_providers)
             if (model := provider.model_for(stage))
         ]
@@ -422,19 +437,22 @@ class DeepSeekClient:
         with self._request_lock:
             self.session.close()
 
-    def request_json(self, messages, *, stage, debug_dir, validate=None):
+    def request_json(self, messages, *, stage, debug_dir, validate=None, groq_split=None):
         """Вернуть JSON-словарь с provenance фактического провайдера.
 
         validate проверяет схему этапа до признания ответа успешным. Его
         ValueError/TypeError фиксируются как ошибка попытки и включают fallback.
         Поля происхождения находятся в атрибуте ответа, не в JSON-схеме модели.
+        ``groq_split`` -- необязательные части одной OCR-страницы, которые
+        использует только Groq; остальные провайдеры получают исходный запрос.
         """
         # Один транспорт/журнал клиента: не допускаем гонок счётчика и сессии,
         # даже если внешний код вызовет клиент из нескольких потоков.
         with self._request_lock:
-            return self._request_json(messages, stage=stage, debug_dir=debug_dir, validate=validate)
+            return self._request_json(messages, stage=stage, debug_dir=debug_dir,
+                                      validate=validate, groq_split=groq_split)
 
-    def _request_json(self, messages, *, stage, debug_dir, validate):
+    def _request_json(self, messages, *, stage, debug_dir, validate, groq_split=None):
         if stage not in {"ocr", "classification"}:
             raise ValueError("Неизвестный этап AI")
         if self.settings.no_ai:
@@ -467,73 +485,145 @@ class DeepSeekClient:
             diagnostics.append(entry)
             self.provider_diagnostics.append(entry)
 
-        final_error_type = PaidCallsBlocked
-        for index, (candidate, prefix) in enumerate(routes):
-            name, model = candidate.name, candidate.model_for(stage)
-            paid = name == "deepseek-direct"
-            if paid and self.settings.free_only:
-                record(candidate, "SKIPPED", "budget", "Платный fallback запрещён --free-only/AI_FREE_ONLY")
-                continue
-            if (name, model) in self._disabled_models:
-                record(candidate, "SKIPPED", "model", "Модель недоступна после HTTP 403/404")
-                continue
-            if not candidate.api_key or not model:
-                missing = []
-                if not candidate.api_key:
-                    missing.append("CLOUDFLARE_API_TOKEN" if name == "cloudflare" else f"{prefix}_API_KEY")
-                if not model:
-                    missing.append("DEEPSEEK_MODEL" if paid else f"{prefix}_{stage.upper()}_MODEL")
-                reason = next((reason for provider, current_stage, reason in self.settings.configuration_issues
-                               if provider == name and current_stage == stage),
-                              "Не заданы: " + ", ".join(missing))
-                record(candidate, "SKIPPED", "configuration", reason)
-                if paid:
-                    self.blocked = reason + "; платные запросы не отправлялись"
-                continue
-            if (paid and self.blocked) or name in self._disabled:
-                reason = self.blocked if paid else self._disabled_reasons.get(name, "Провайдер отключён")
-                record(candidate, "SKIPPED", "disabled", reason)
-                continue
-            remaining = self._cooldown_until.get(name, 0) - time.monotonic()
-            if remaining > 0 and not paid:
-                record(candidate, "SKIPPED", "cooldown", str(CooldownActive(name, remaining)))
-                continue
-            try:
-                if name == "groq" and stage == "classification" and self.settings.groq_tpm is not None:
-                    estimated = len(json.dumps(messages, ensure_ascii=False)) / 4
-                    if estimated > self.settings.groq_tpm:
-                        raise FreeRouteBlocked(f"BLOCKED_BY_TPM: Groq оценка char/4={estimated:.0f} > TPM={self.settings.groq_tpm}; оценка эвристическая")
-                self._check_free_route(candidate, stage)
-                result = self._request_once(
-                    messages, stage=stage, debug_dir=debug_dir, provider=name,
-                    base_url=candidate.base_url, model=model, api_key=candidate.api_key, validate=validate,
-                )
-            except FreeRouteBlocked as error:
-                record(candidate, "SKIPPED", "budget", str(error))
-                final_error_type = ProviderError
-            except RateLimitBlocked as error:
-                kind = "cooldown" if isinstance(error.__cause__, CooldownActive) else "quota"
-                record(candidate, "SKIPPED", kind, str(error))
-                final_error_type = RateLimitBlocked
-            except ProviderError as error:
-                attempt = self.attempts[-1]
-                record(candidate, "FAILED", attempt["error_kind"], str(error), attempt)
-                if paid:
-                    final_error_type = type(error)
-            except KeyboardInterrupt:
-                record(candidate, "INTERRUPTED", "interrupted", "KeyboardInterrupt", self.attempts[-1])
-                raise
-            else:
-                record(candidate, "RECEIVED", "http", "Ответ прошёл проверку", self.attempts[-1])
-                for unused, _ in routes[index + 1:]:
-                    record(unused, "SKIPPED", "not_needed", f"Получен валидный ответ {name}; HTTP не требуется")
-                return result
+        waited = None
+        stop_reason = None
+        server_failures = set()
+        oversized_requests = set()
+        for pass_index in range(2):
+            diagnostics = []
+            final_error_type = PaidCallsBlocked
+            attempts_before = len(self.attempts)
+            free_available = 0
+            free_cooldown = 0
+            cooldown_delays = []
+            rate_limit_delays = []
+            for index, (candidate, prefix) in enumerate(routes):
+                name, model = candidate.name, candidate.model_for(stage)
+                paid = name == "deepseek-direct"
+                if paid and self.settings.free_only:
+                    record(candidate, "SKIPPED", "budget", "Платный fallback запрещён --free-only/AI_FREE_ONLY")
+                    continue
+                if (name, model) in self._disabled_models:
+                    record(candidate, "SKIPPED", "model", "Модель недоступна после HTTP 403/404")
+                    continue
+                if not candidate.api_key or not model:
+                    missing = []
+                    if not candidate.api_key:
+                        missing.append("CLOUDFLARE_API_TOKEN" if name == "cloudflare" else f"{prefix}_API_KEY")
+                    if not model:
+                        missing.append("DEEPSEEK_MODEL" if paid else f"{prefix}_{stage.upper()}_MODEL")
+                    reason = next((reason for provider, current_stage, reason in self.settings.configuration_issues
+                                   if provider == name and current_stage == stage),
+                                  "Не заданы: " + ", ".join(missing))
+                    record(candidate, "SKIPPED", "configuration", reason)
+                    if paid:
+                        self.blocked = reason + "; платные запросы не отправлялись"
+                    continue
+                if (paid and self.blocked) or name in self._disabled:
+                    reason = self.blocked if paid else self._disabled_reasons.get(name, "Провайдер отключён")
+                    record(candidate, "SKIPPED", "disabled", reason)
+                    continue
+                if pass_index > 0 and name in server_failures:
+                    record(candidate, "SKIPPED", "cooldown",
+                           f"{name}: HTTP 5xx в этом запросе; повтор не выполняется")
+                    continue
+                if pass_index > 0 and name in oversized_requests:
+                    record(candidate, "SKIPPED", "budget",
+                           f"{name}: запрос превышает допустимый лимит входных токенов; повтор не выполняется")
+                    continue
+                if not paid:
+                    free_available += 1
+                remaining = self._cooldown_until.get(name, 0) - time.monotonic()
+                if remaining > 0 and not paid:
+                    free_cooldown += 1
+                    cooldown_delays.append(remaining)
+                    if stage == "ocr":
+                        final_error_type = RateLimitBlocked
+                    record(candidate, "SKIPPED", "cooldown", str(CooldownActive(name, remaining)))
+                    continue
+                try:
+                    if name == "groq" and stage == "classification" and self.settings.groq_tpm is not None:
+                        estimated = len(json.dumps(messages, ensure_ascii=False)) / 4
+                        if estimated > self.settings.groq_tpm:
+                            raise FreeRouteBlocked(f"BLOCKED_BY_TPM: Groq оценка char/4={estimated:.0f} > TPM={self.settings.groq_tpm}; оценка эвристическая")
+                    self._check_free_route(candidate, stage)
+                    if name == "groq" and stage == "ocr" and groq_split is not None:
+                        result = self._request_groq_split(
+                            groq_split, stage=stage, debug_dir=debug_dir, provider=name,
+                            base_url=candidate.base_url, model=model, api_key=candidate.api_key,
+                            validate=validate,
+                        )
+                    else:
+                        result = self._request_once(
+                            messages, stage=stage, debug_dir=debug_dir, provider=name,
+                            base_url=candidate.base_url, model=model, api_key=candidate.api_key, validate=validate,
+                        )
+                except FreeRouteBlocked as error:
+                    record(candidate, "SKIPPED", "budget", str(error))
+                    final_error_type = ProviderError
+                except RateLimitBlocked as error:
+                    kind = "cooldown" if isinstance(error.__cause__, CooldownActive) else "quota"
+                    if not paid and kind == "cooldown":
+                        free_cooldown += 1
+                        cooldown_delays.append(error.__cause__.retry_after)
+                    record(candidate, "SKIPPED", kind, str(error))
+                    final_error_type = RateLimitBlocked
+                except ProviderError as error:
+                    attempt = self.attempts[-1]
+                    record(candidate, "FAILED", attempt["error_kind"], str(error), attempt)
+                    status_code = attempt.get("http_status")
+                    if not paid and status_code == 429:
+                        final_error_type = RateLimitBlocked
+                        if _request_exceeds_limit(str(error)):
+                            oversized_requests.add(name)
+                            stop_reason = (f"{name}: запрос превышает допустимый лимит "
+                                           "входных токенов; повтор не выполняется")
+                        else:
+                            delay = self._cooldown_until.get(name, 0) - time.monotonic()
+                            if delay > 0:
+                                rate_limit_delays.append(delay)
+                    elif not paid and isinstance(status_code, int) and status_code >= 500:
+                        server_failures.add(name)
+                    if paid:
+                        final_error_type = type(error)
+                except KeyboardInterrupt:
+                    record(candidate, "INTERRUPTED", "interrupted", "KeyboardInterrupt", self.attempts[-1])
+                    raise
+                else:
+                    record(candidate, "RECEIVED", "http", "Ответ прошёл проверку", self.attempts[-1])
+                    for unused, _ in routes[index + 1:]:
+                        record(unused, "SKIPPED", "not_needed", f"Получен валидный ответ {name}; HTTP не требуется")
+                    return result
+            if stage == "ocr" and pass_index == 0:
+                delay = None
+                if (len(self.attempts) == attempts_before and free_available > 0
+                        and free_cooldown == free_available and cooldown_delays):
+                    delay = min(cooldown_delays)
+                elif rate_limit_delays:
+                    delay = min(rate_limit_delays)
+                if delay is not None:
+                    if 0 < delay <= 65:
+                        time.sleep(delay)
+                        waited = delay
+                        continue
+                    if delay > 65:
+                        stop_reason = (f"минимальный cooldown {math.ceil(delay)} с превышает "
+                                       "допустимое ожидание 65 с")
+            elif stage == "ocr" and pass_index == 1 and waited is not None:
+                if (len(self.attempts) == attempts_before and free_available > 0
+                        and free_cooldown == free_available):
+                    stop_reason = f"после ожидания cooldown {math.ceil(waited)} с провайдеры всё ещё в cooldown"
+                elif rate_limit_delays:
+                    stop_reason = f"после ожидания {math.ceil(waited)} с временный лимит всё ещё исчерпан"
+            break
 
         details = "; ".join(
             f"{entry['provider']} [{stage}, "
             f"{'HTTP отправлен' if 'attempt' in entry else 'пропущен'}]: {entry['reason']}"
             for entry in diagnostics
         )
+        if stop_reason:
+            details += f"; {stop_reason}"
         raise final_error_type(f"{stage}: цепочка провайдеров исчерпана; {details}")
 
     def _check_free_route(self, candidate, stage):
@@ -585,6 +675,38 @@ class DeepSeekClient:
                            for k in ("input_price", "output_price")) for tier in tiers)):
             raise FreeRouteBlocked("Requesty: каталог не подтвердил нулевые input_price/output_price")
 
+    def _request_groq_split(
+        self, split, *, stage, debug_dir, provider, base_url, model, api_key, validate
+    ):
+        """Отправить части сложной OCR-страницы только через Groq.
+
+        Части и объединение готовит OCR-этап; здесь сохраняются обычные попытки,
+        квоты, проверка оболочки ответа и финальная проверка целой страницы.
+        """
+        fragments = split["fragments"]
+        parts = []
+        for fragment in fragments[:-1]:
+            parts.append(self._request_once(
+                fragment["messages"], stage=stage, debug_dir=debug_dir, provider=provider,
+                base_url=base_url, model=model, api_key=api_key, validate=fragment.get("validate"),
+            ))
+        combined = {}
+        last = fragments[-1]
+
+        def validate_last(last_data):
+            if last.get("validate") is not None:
+                last["validate"](last_data)
+            merged = split["combine"](parts + [last_data])
+            if validate is not None:
+                validate(merged)
+            combined["data"] = merged
+
+        result = self._request_once(
+            last["messages"], stage=stage, debug_dir=debug_dir, provider=provider,
+            base_url=base_url, model=model, api_key=api_key, validate=validate_last,
+        )
+        return ModelResponse(combined["data"], result.provenance)
+
     def _request_once(
         self, messages, *, stage, debug_dir, provider, base_url, model, api_key, validate
     ):
@@ -600,7 +722,8 @@ class DeepSeekClient:
             "model": model,
             "messages": _groq_messages(messages) if provider == "groq" else messages,
             "temperature": 0,
-            token_field: self.settings.max_tokens,
+            token_field: (self.settings.groq_max_tokens if provider == "groq"
+                          else self.settings.max_tokens),
             "stream": False,
         }
         if provider not in {"nvidia-nim", "requesty"}:
@@ -672,10 +795,8 @@ class DeepSeekClient:
                 self._disabled_models.add((provider, model))
             elif status in {408, 429} or 500 <= status < 600:
                 delay = _retry_delay(response.headers)
-                self._cooldown_until[provider] = (
-                    time.monotonic() + delay
-                )
                 self._rate_limiter.defer(provider, base_url=base_url, api_key=api_key, seconds=delay)
+                self._cooldown_until[provider] = time.monotonic() + delay
 
             try:
                 body = response.json()

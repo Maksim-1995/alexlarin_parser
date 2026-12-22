@@ -33,6 +33,7 @@ class QuotaExceeded(RuntimeError):
 
 class CooldownActive(RuntimeError):
     def __init__(self, provider, retry_after):
+        self.retry_after = retry_after
         super().__init__(f"{provider}: cooldown/Retry-After; повтор возможен через {math.ceil(retry_after)} с")
 
 

@@ -60,7 +60,8 @@ def test_default_groq_profile_uses_curl_and_records_provenance(tmp_path, monkeyp
     assert not any(header.lower().startswith("user-agent:") for header in headers)
     payload = json.loads(options["data-binary"])
     assert payload["model"] == provider.GROQ_DEFAULT_MODELS[stage]
-    assert payload["max_completion_tokens"] == settings.max_tokens
+    assert settings.max_tokens == 16384 and settings.groq_max_tokens == 1000
+    assert payload["max_completion_tokens"] == settings.groq_max_tokens
     assert "max_tokens" not in payload and "thinking" not in payload
     assert (payload.get("reasoning_effort") == "none") == (stage == "ocr")
     assert next(p for p in settings.identity(stage)["free_providers"] if p["provider"] == "groq")["model"] == payload["model"]
@@ -222,3 +223,75 @@ def test_groq_oversize_tpm_preserves_diagnostics_and_falls_back(tmp_path, monkey
     assert "set-cookie" not in attempt["rate_limit_headers"]
     assert "Requested 25790" in client.provider_diagnostics[2]["reason"]
     assert "test-secret" not in json.dumps(client.attempts + client.provider_diagnostics)
+
+
+def test_groq_uses_separate_max_tokens_without_changing_global_limit(tmp_path, monkeypatch):
+    from dataclasses import replace
+    import test_provider as wire
+
+    monkeypatch.setattr(os, "environ", {
+        "GROQ_API_KEY": "test-secret", "DEEPSEEK_API_KEY": "paid-key",
+        "GROQ_MAX_TOKENS": "777", "DEEPSEEK_MAX_TOKENS": "2048",
+    })
+    calls = fake_curl(monkeypatch)
+    settings = provider.DeepSeekSettings.from_env(tmp_path)
+    assert settings.max_tokens == 2048 and settings.groq_max_tokens == 777
+    groq = provider.DeepSeekClient(settings)
+    try:
+        groq.request_json([{"role": "user", "content": "JSON"}], stage="ocr", debug_dir=tmp_path / "groq")
+    finally:
+        groq.close()
+    payload = json.loads(calls[0][2]["data-binary"])
+    assert payload["max_completion_tokens"] == 777 and "max_tokens" not in payload
+    paid_session = wire.FakeSession(wire.FakeResponse())
+    paid = provider.DeepSeekClient(replace(settings, free_providers=()), session=paid_session)
+    paid.request_json([{"role": "user", "content": "JSON"}], stage="ocr", debug_dir=tmp_path / "paid")
+    assert paid_session.calls[0]["json"]["max_tokens"] == 2048
+
+
+@pytest.mark.parametrize("bad", [
+    {"choices": [{"finish_reason": "length", "message": {"content": json.dumps({
+        "page_num": 1, "tasks": [{"source_label": "1", "condition": "x", "continuation": False}],
+        "answers": {}, "issues": []})}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({
+        "page_num": 1, "tasks": [], "answers": {}, "issues": []})}}]},
+    {"choices": [{"finish_reason": "stop", "message": {"content": '{"page_num": 1, "tasks": ['}}]},
+])
+def test_groq_incomplete_ocr_response_is_rejected_and_falls_back(tmp_path, monkeypatch, bad):
+    from alexlarin_parser.ocr.recognition import validate_page
+
+    valid = {
+        "page_num": 1,
+        "tasks": [{"source_label": "1", "condition": "x", "continuation": False}],
+        "answers": {}, "issues": [],
+    }
+    monkeypatch.setattr(os, "environ", {
+        "GROQ_API_KEY": "test-secret", "OPENROUTER_API_KEY": "free-key",
+    })
+    calls = fake_curl(monkeypatch, response_factory=lambda payload: bad)
+    client = provider.DeepSeekClient(provider.DeepSeekSettings.from_env(tmp_path))
+
+    class OpenRouterAdapter(requests.adapters.BaseAdapter):
+        def send(self, request, **kwargs):
+            response = requests.Response()
+            response.status_code = 200
+            response._content = json.dumps({"choices": [{
+                "finish_reason": "stop", "message": {"content": json.dumps(valid)},
+            }]}).encode()
+            return response
+
+        def close(self):
+            pass
+
+    client.session.mount("https://openrouter.ai/", OpenRouterAdapter())
+    try:
+        result = client.request_json(
+            [], stage="ocr", debug_dir=tmp_path / "debug",
+            validate=lambda data: validate_page(data, 1, ["1"], ["1"]),
+        )
+    finally:
+        client.close()
+    assert result.provenance["provider"] == "openrouter"
+    assert [a["provider"] for a in client.attempts] == ["groq", "openrouter"]
+    assert client.attempts[0]["status"] == "FAILED"
+    assert len(calls) == 1

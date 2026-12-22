@@ -24,3 +24,32 @@ __pycache__/
 /archives/
 /reports/
 *.bak
+
+# Generated results
+/output/
+/archives/
+/delivery/
+/reports/
+
+# Runtime data and AI cache
+/input/variants/
+/input/cache/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.log
+
+# IDE
+.idea/
+.vscode/

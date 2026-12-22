@@ -78,6 +78,8 @@ def _worker(directory, ledger, name, stage, limit_kind, scenario, worker_id, now
         if time.monotonic() >= deadline:
             raise RuntimeError("Родитель не разрешил старт проверки")
         time.sleep(0.01)
+    # Ожидание ограниченного повтора не должно замедлять межпроцессную проверку.
+    provider.time.sleep = lambda seconds: None
     try:
         result = client.request_json([{"role": "user", "content": "Верни JSON"}],
                                      stage=stage, debug_dir=directory / f"debug-{worker_id}")

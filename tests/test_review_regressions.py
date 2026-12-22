@@ -304,6 +304,7 @@ def test_shared_cache_checks_provenance_integrity_and_accepts_old_records(tmp_pa
 ])
 def test_server_cooldown_survives_restart_even_without_local_quotas(tmp_path, monkeypatch, name, prefix):
     monkeypatch.setattr(provider.os, "environ", {f"{prefix}_API_KEY": "test-key", f"{prefix}_OCR_MODEL": "test:free"})
+    monkeypatch.setattr(provider.time, "sleep", lambda seconds: None)
     settings = provider.DeepSeekSettings.from_env(tmp_path)
     assert not settings.rate_limits
     now = [100000.0]

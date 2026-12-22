@@ -697,3 +697,263 @@ def test_corrupt_quota_ledger_does_not_allow_http(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="Журнал квот повреждён"):
         client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path / "debug")
     assert client.counter.total == 0 and not client.attempts
+
+
+def _fake_cooldown_clock(monkeypatch):
+    now = [100.0]
+    slept = []
+    monkeypatch.setattr(provider.time, "monotonic", lambda: now[0])
+
+    def sleep(seconds):
+        slept.append(seconds)
+        now[0] += seconds
+
+    monkeypatch.setattr(provider.time, "sleep", sleep)
+    return now, slept
+
+
+def _set_all_ocr_cooldowns(client, now, delays):
+    client._cooldown_until = {
+        name: now[0] + delay
+        for name, delay in zip(("gemini", "nvidia-nim", "groq", "openrouter"), delays)
+    }
+
+
+def test_all_free_ocr_cooldown_exceeding_limit_fails_without_waiting(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = replace(chain_settings, api_key=TEST_KEY, free_only=True)
+    session = FakeSession()
+    client = DeepSeekClient(settings, session=session, rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    _set_all_ocr_cooldowns(client, now, (66, 70, 80, 90))
+    with pytest.raises(provider.RateLimitBlocked, match="65") as failure:
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert not slept and not session.calls and not client.attempts
+    assert "cooldown" in str(failure.value)
+    assert all(event["kind"] == "cooldown" for event in client.provider_diagnostics[:4])
+
+
+def test_all_free_ocr_cooldown_waits_minimum_then_continues_with_free_only(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = replace(chain_settings, api_key=TEST_KEY, free_only=True)
+    session = FakeSession(FakeResponse())
+    client = DeepSeekClient(settings, session=session, rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    _set_all_ocr_cooldowns(client, now, (6, 8, 10, 13))
+    result = client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert result.provenance["provider"] == "gemini"
+    assert slept == [6.0]
+    assert len(session.calls) == 1 and "deepseek" not in session.calls[0]["url"]
+    assert [attempt["provider"] for attempt in client.attempts] == ["gemini"]
+    assert any(
+        event["provider"] == "deepseek-direct" and event["kind"] == "budget"
+        for event in client.provider_diagnostics
+    )
+
+
+def test_cooldown_wait_is_single_and_bounded(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = replace(chain_settings, free_only=True)
+    session = FakeSession(FakeResponse(status=429, headers={"Retry-After": "37"}))
+    client = DeepSeekClient(settings, session=session, rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    _set_all_ocr_cooldowns(client, now, (6, 8, 10, 13))
+    with pytest.raises(ProviderError):
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert slept == [6.0]
+    assert len(session.calls) == 1 and [a["provider"] for a in client.attempts] == ["gemini"]
+
+
+def _ocr_profiles(settings, *names):
+    return replace(
+        settings, api_key=TEST_KEY, free_only=True,
+        free_providers=tuple(p for p in settings.free_providers if p.name in names),
+    )
+
+
+def _groq_429(retry_after="16", message=(
+        "Rate limit reached on input tokens per minute (ITPM): "
+        "Limit 7000, Used 4172, Requested 4728. Please try again in 16s.")):
+    return FakeResponse(
+        status=429, headers={"Retry-After": retry_after},
+        data={"error": {"message": message, "type": "tokens", "code": "rate_limit_exceeded"}},
+    )
+
+
+def test_ocr_temporary_groq_itpm_429_waits_retry_after_and_continues(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = _ocr_profiles(chain_settings, "nvidia-nim", "groq")
+    session = FakeSession(
+        FakeResponse(status=503, headers={"Retry-After": "1"},
+                     data={"error": {"message": "busy"}}),
+        _groq_429("16"),
+        FakeResponse(),
+    )
+    client = DeepSeekClient(settings, session=session,
+                            rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    result = client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert result.provenance["provider"] == "groq"
+    assert slept == [16.0]
+    assert [a["provider"] for a in client.attempts] == ["nvidia-nim", "groq", "groq"]
+    assert len(session.calls) == 3
+    assert all("deepseek" not in call["url"] for call in session.calls)
+    assert any(event["provider"] == "deepseek-direct" and event["kind"] == "budget"
+               for event in client.provider_diagnostics)
+
+
+def test_ocr_temporary_groq_429_wait_is_bounded(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = _ocr_profiles(chain_settings, "groq")
+    session = FakeSession(_groq_429("66"), FakeResponse())
+    client = DeepSeekClient(settings, session=session,
+                            rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    with pytest.raises(provider.RateLimitBlocked, match="65"):
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert not slept and len(session.calls) == 1
+    assert [a["provider"] for a in client.attempts] == ["groq"]
+
+
+def test_ocr_temporary_groq_429_is_retried_at_most_once(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = _ocr_profiles(chain_settings, "groq")
+    session = FakeSession(_groq_429("5"), _groq_429("5"), FakeResponse())
+    client = DeepSeekClient(settings, session=session,
+                            rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    with pytest.raises(provider.RateLimitBlocked, match="временный лимит"):
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert slept == [5.0] and len(session.calls) == 2
+    assert [a["provider"] for a in client.attempts] == ["groq", "groq"]
+
+
+def test_ocr_429_request_over_limit_is_not_retried(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = _ocr_profiles(chain_settings, "groq")
+    message = "TPM limit: Limit 7000, Used 100, Requested 9000. Please try again in 5s."
+    session = FakeSession(_groq_429("5", message), FakeResponse())
+    client = DeepSeekClient(settings, session=session,
+                            rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    with pytest.raises(provider.RateLimitBlocked, match="превышает допустимый лимит"):
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert not slept and len(session.calls) == 1
+    assert [a["provider"] for a in client.attempts] == ["groq"]
+
+
+def test_ocr_persistent_503_is_not_retried(tmp_path, chain_settings, monkeypatch):
+    now, slept = _fake_cooldown_clock(monkeypatch)
+    settings = _ocr_profiles(chain_settings, "nvidia-nim")
+    session = FakeSession(FakeResponse(status=503))
+    client = DeepSeekClient(settings, session=session,
+                            rate_limiter=RequestRateLimiter(clock=lambda: now[0]))
+    with pytest.raises(ProviderError):
+        client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path)
+    assert not slept and len(session.calls) == 1
+    assert [a["provider"] for a in client.attempts] == ["nvidia-nim"]
+
+
+def _ocr_split_fixture(*, combine_conflict=False):
+    validated = []
+
+    def make_fragment(index):
+        def validate(data):
+            if data.get("fragment") != index:
+                raise ValueError("неверный фрагмент")
+            validated.append(("fragment", index))
+        return {
+            "messages": [{"role": "user", "content": f"OCR fragment {index}"}],
+            "validate": validate,
+        }
+
+    def combine(parts):
+        if combine_conflict:
+            raise ValueError("противоречащие ответы фрагментов")
+        return {"fragment": [part["fragment"] for part in parts]}
+
+    return {"fragments": [make_fragment(1), make_fragment(2)], "combine": combine}, validated
+
+
+def test_ocr_groq_split_runs_only_after_reaching_groq_and_merges_validated_fragments(
+    tmp_path, chain_settings,
+):
+    settings = _ocr_profiles(chain_settings, "gemini", "groq", "openrouter")
+    split, fragment_validations = _ocr_split_fixture()
+    full_validations = []
+
+    def validate(data):
+        if data != {"fragment": [1, 2]}:
+            raise ValueError("неполная страница")
+        full_validations.append(data)
+
+    session = FakeSession(
+        FakeResponse(status=503),
+        FakeResponse(data=body(content='{"fragment": 1}')),
+        FakeResponse(data=body(content='{"fragment": 2}')),
+    )
+    client = DeepSeekClient(settings, session=session)
+    result = client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path,
+                                 validate=validate, groq_split=split)
+    assert result == {"fragment": [1, 2]}
+    assert result.provenance["provider"] == "groq"
+    assert session.calls[0]["json"]["messages"] == MESSAGES
+    assert session.calls[1]["json"]["messages"] == split["fragments"][0]["messages"]
+    assert session.calls[2]["json"]["messages"] == split["fragments"][1]["messages"]
+    assert [call["json"]["max_completion_tokens"] for call in session.calls[1:]] == [1000, 1000]
+    assert [attempt["provider"] for attempt in client.attempts] == ["gemini", "groq", "groq"]
+    assert [attempt["status"] for attempt in client.attempts] == ["FAILED", "RECEIVED", "RECEIVED"]
+    assert fragment_validations == [("fragment", 1), ("fragment", 2)]
+    assert full_validations == [{"fragment": [1, 2]}]
+    assert client.counter.ocr == 3
+
+
+def test_ocr_groq_split_is_not_sent_to_earlier_or_later_providers(tmp_path, chain_settings):
+    settings = _ocr_profiles(chain_settings, "gemini", "groq", "openrouter")
+    split, fragment_validations = _ocr_split_fixture()
+    full_validations = []
+
+    def validate(data):
+        if data != {"full": True}:
+            raise ValueError("неожиданный ответ")
+        full_validations.append(data)
+
+    session = FakeSession(FakeResponse(data=body(content='{"full": true}')))
+    client = DeepSeekClient(settings, session=session)
+    result = client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path,
+                                 validate=validate, groq_split=split)
+    assert result == {"full": True}
+    assert result.provenance["provider"] == "gemini"
+    assert len(session.calls) == 1
+    assert session.calls[0]["json"]["messages"] == MESSAGES
+    assert not fragment_validations and full_validations == [{"full": True}]
+
+
+@pytest.mark.parametrize("failure", ["fragment_validation", "combine"])
+def test_ocr_groq_split_failure_falls_back_with_original_full_messages(
+    tmp_path, chain_settings, failure,
+):
+    settings = _ocr_profiles(chain_settings, "gemini", "groq", "openrouter")
+    split, _ = _ocr_split_fixture(combine_conflict=failure == "combine")
+    invalid_fragment = '{"fragment": 1}' if failure == "fragment_validation" else '{"fragment": 2}'
+    full_validations = []
+
+    def validate(data):
+        if data != {"full": True}:
+            raise ValueError("неожиданный ответ")
+        full_validations.append(data)
+
+    session = FakeSession(
+        FakeResponse(status=503),
+        FakeResponse(data=body(content='{"fragment": 1}')),
+        FakeResponse(data=body(content=invalid_fragment)),
+        FakeResponse(data=body(content='{"full": true}')),
+    )
+    client = DeepSeekClient(settings, session=session)
+    result = client.request_json(MESSAGES, stage="ocr", debug_dir=tmp_path,
+                                 validate=validate, groq_split=split)
+    assert result == {"full": True}
+    assert result.provenance["provider"] == "openrouter"
+    assert session.calls[0]["json"]["messages"] == MESSAGES
+    assert session.calls[1]["json"]["messages"] == split["fragments"][0]["messages"]
+    assert session.calls[2]["json"]["messages"] == split["fragments"][1]["messages"]
+    assert session.calls[3]["json"]["messages"] == MESSAGES
+    assert [attempt["provider"] for attempt in client.attempts] == [
+        "gemini", "groq", "groq", "openrouter",
+    ]
+    assert client.attempts[2]["status"] == "FAILED"
+    assert client.attempts[2]["error_kind"] == "validation"
+    assert full_validations == [{"full": True}]
